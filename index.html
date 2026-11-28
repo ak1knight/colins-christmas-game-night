@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A Christmas board-game card for Colin, with three gifts to unwrap.">
+    <meta name="theme-color" content="#231711">
+    <title>Colin’s Christmas Game Night</title>
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="greeting">
+        <p class="occasion"><span aria-hidden="true">✦</span> Christmas Game Night <span aria-hidden="true">✦</span></p>
+        <h1>Merry Christmas, <em>Colin!</em></h1>
+        <p class="greeting-copy">Draw a card, move your meeple, and unwrap three Christmas surprises.</p>
+      </header>
+
+      <div class="game-layout">
+        <section class="board" aria-label="Christmas Game Night board">
+          <div class="board-heading">
+            <span><i aria-hidden="true"></i> The Christmas Trail</span>
+            <span class="board-count">12 spaces <b aria-hidden="true">·</b> 3 gifts</span>
+          </div>
+          <div id="playfield" aria-hidden="true"></div>
+        </section>
+
+        <aside class="turn-panel" aria-label="Game controls">
+          <div class="turn-main">
+            <p class="turn-kicker"><span aria-hidden="true">✦</span> The Draw Pile</p>
+            <h2 id="turn-heading">Ready to play?</h2>
+            <div class="card-stack" aria-hidden="true">
+              <div class="playing-card" id="playing-card">
+                <span class="card-corner top">✧</span>
+                <span class="card-corner bottom">✧</span>
+                <span class="card-emblem"><span class="gift-symbol"></span></span>
+                <span id="card-value"></span>
+                <span class="card-caption" id="card-caption">Christmas<br>Game Night</span>
+              </div>
+            </div>
+            <button id="turn-action" type="button" disabled>Open the card</button>
+            <p class="turn-hint" id="turn-hint">Have Boxes 1 and 2 and Envelope 3 nearby.</p>
+          </div>
+          <div class="progress-panel">
+            <div class="progress-heading">
+              <h3>Gifts unlocked</h3>
+              <span id="progress-count">0 of 3</span>
+            </div>
+            <ol class="gift-progress">
+              <li><span class="gift-dot"><span class="gift-symbol" aria-hidden="true"></span></span><span>Box 1</span></li>
+              <li><span class="gift-dot"><span class="gift-symbol" aria-hidden="true"></span></span><span>Box 2</span></li>
+              <li><span class="gift-dot"><span class="gift-symbol" aria-hidden="true"></span></span><span>Envelope 3</span></li>
+            </ol>
+          </div>
+        </aside>
+      </div>
+      <p class="sr-only" id="game-status" role="status" aria-live="polite" aria-atomic="true"></p>
+      <noscript><p class="greeting-copy">Turn on JavaScript to play Colin’s Christmas card.</p></noscript>
+    </main>
+
+    <dialog id="gift-dialog" aria-labelledby="gift-title" aria-describedby="gift-note">
+      <div class="gift-dialog-inner">
+        <p id="gift-kicker" class="turn-kicker"></p>
+        <div class="reveal-seal" aria-hidden="true"><span class="gift-symbol"></span></div>
+        <h2 id="gift-title" tabindex="-1"></h2>
+        <p id="gift-note"></p>
+        <button id="gift-action" type="button"></button>
+      </div>
+    </dialog>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
