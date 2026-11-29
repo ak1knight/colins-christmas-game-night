@@ -12,12 +12,17 @@ const red = 0xb64b50;
 const green = 0x32684f;
 const cream = 0xffe2a2;
 
-export function mountRoom(host: HTMLElement, inspect: (id: ClueId) => void): () => void {
+export interface Room {
+  dispose: () => void;
+  setProgress: (found: number, total: number) => void;
+}
+
+export function mountRoom(host: HTMLElement, inspect: (id: ClueId) => void): Room {
   let renderer: WebGLRenderer;
   try {
     renderer = new WebGLRenderer({ antialias: true, alpha: true });
   } catch {
-    return () => {};
+    return { dispose: () => {}, setProgress: () => {} };
   }
 
   const scene = new Scene();
@@ -158,11 +163,59 @@ export function mountRoom(host: HTMLElement, inspect: (id: ClueId) => void): () 
     train.add(wheel);
   }
 
+  const chest = new Group();
+  chest.position.set(-3, 0, -1.7);
+  scene.add(chest);
+  box(chest, darkWood, [1.1, 0.62, 0.74], [0, 0.34, 0]);
+  box(chest, wood, [1.14, 0.2, 0.78], [0, 0.74, 0]);
+  box(chest, gold, [1.16, 0.07, 0.08], [0, 0.52, 0.38]);
+  box(chest, gold, [0.08, 0.7, 0.8], [-0.4, 0.4, 0]);
+  box(chest, gold, [0.08, 0.7, 0.8], [0.4, 0.4, 0]);
+  const lockMat = new MeshStandardMaterial({ color: gold, emissive: 0xff5a3c, emissiveIntensity: 0.1 });
+  const padlock = new Mesh(new BoxGeometry(0.2, 0.22, 0.08), lockMat);
+  padlock.position.set(0, 0.55, 0.42);
+  chest.add(padlock);
+  const chestLight = new PointLight(0xffd27a, 0, 2.6, 2);
+  chestLight.position.set(0, 1.1, 0.5);
+  chest.add(chestLight);
+
+  const flakeMat = new MeshStandardMaterial({ color: 0xffffff, emissive: 0xcfe3ff, emissiveIntensity: 0.6 });
+  const flakes = Array.from({ length: 16 }, (_, index) => {
+    const flake = new Mesh(new BoxGeometry(0.05, 0.05, 0.02), flakeMat);
+    flake.userData = { x: -2.4 + (index * 0.37) % 1.7, y: 1.35 + (index * 0.29) % 1.7, speed: 0.12 + (index % 5) * 0.03 };
+    flake.position.set(flake.userData.x, flake.userData.y, -2.47);
+    scene.add(flake);
+    return flake;
+  });
+
   const selector = new Mesh(new TorusGeometry(0.36, 0.026, 6, 22), mat(gold));
   selector.rotation.x = -Math.PI / 2;
   selector.visible = false;
   scene.add(selector);
   const render = () => renderer.render(scene, camera);
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let frame = 0;
+  let glow = 0;
+
+  function animate(time: number) {
+    const t = time / 1000;
+    const flicker = 1 + Math.sin(t * 9) * 0.07 + Math.sin(t * 23.7) * 0.05;
+    candleLight.intensity = 11 * flicker;
+    flame.scale.set(1 + (flicker - 1) * 0.6, 1.75 * flicker, 1);
+    chestLight.intensity = glow * (0.7 + Math.sin(t * 2.4) * 0.3);
+    lockMat.emissiveIntensity = 0.1 + glow * 0.5;
+    for (const flake of flakes) {
+      const { x, y, speed } = flake.userData;
+      const fall = (y - t * speed) % 1.7;
+      flake.position.set(x + Math.sin(t + x * 4) * 0.06, 1.35 + (fall < 0 ? fall + 1.7 : fall), -2.47);
+    }
+    render();
+    frame = requestAnimationFrame(animate);
+  }
+  const startMotion = () => {
+    cancelAnimationFrame(frame);
+    if (!reduced.matches) frame = requestAnimationFrame(animate);
+  };
 
   function size() {
     const { clientWidth: width, clientHeight: height } = host;
@@ -213,10 +266,12 @@ export function mountRoom(host: HTMLElement, inspect: (id: ClueId) => void): () 
   const onLoss = (event: Event) => {
     event.preventDefault();
     host.classList.remove('webgl');
+    cancelAnimationFrame(frame);
   };
   const onRestore = () => {
     host.classList.add('webgl');
     size();
+    startMotion();
   };
   canvas.addEventListener('pointermove', onHover);
   canvas.addEventListener('pointerleave', onLeave);
@@ -225,9 +280,18 @@ export function mountRoom(host: HTMLElement, inspect: (id: ClueId) => void): () 
   canvas.addEventListener('webglcontextrestored', onRestore);
   const observer = new ResizeObserver(size);
   observer.observe(host);
+  reduced.addEventListener('change', startMotion);
   size();
+  startMotion();
 
-  return () => {
+  const setProgress = (found: number, total: number) => {
+    glow = found / total;
+    render();
+  };
+
+  const dispose = () => {
+    cancelAnimationFrame(frame);
+    reduced.removeEventListener('change', startMotion);
     observer.disconnect();
     canvas.removeEventListener('pointermove', onHover);
     canvas.removeEventListener('pointerleave', onLeave);
@@ -239,8 +303,11 @@ export function mountRoom(host: HTMLElement, inspect: (id: ClueId) => void): () 
     });
     for (const material of materials.values()) material.dispose();
     flameMat.dispose();
+    lockMat.dispose();
+    flakeMat.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
     canvas.remove();
   };
+  return { dispose, setProgress };
 }
