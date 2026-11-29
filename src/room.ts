@@ -286,6 +286,8 @@ export function mountRoom(host: HTMLElement, inspect: (id: ClueId) => void): Roo
 
   const setProgress = (found: number, total: number) => {
     glow = found / total;
+    chestLight.intensity = glow;
+    lockMat.emissiveIntensity = 0.1 + glow * 0.5;
     render();
   };
 
