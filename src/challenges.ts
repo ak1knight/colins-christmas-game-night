@@ -253,7 +253,7 @@ export function mountCourier(root: HTMLElement, win: Outcome, announce: Announce
 
 export function mountStudy(root: HTMLElement, win: Outcome, announce: Announce) {
   root.innerHTML = `
-    <p class="instructions">Find the clues in the Christmas study and enter the three-digit code. You have three tries.</p>
+    <p class="story">The fire has burned low and the house is asleep. Somewhere in this study, a brass-bound chest holds the last present of the night. Look closely at everything the candlelight touches, then turn the lock.</p>
     <div class="study-layout">
       <div>
         <div class="room-view" aria-label="Miniature Christmas study">
@@ -269,13 +269,13 @@ export function mountStudy(root: HTMLElement, win: Outcome, announce: Announce) 
           <ul id="journal-entries"><li>Inspect the room to collect clues.</li></ul>
         </details>
         <form id="lock-form" novalidate>
-          <label for="lock-code">Lock code</label>
+          <label for="lock-code">Chest lock code</label>
           <div class="lock-entry">
             <input id="lock-code" type="text" inputmode="numeric" autocomplete="off" maxlength="3" pattern="[0-9]{3}" placeholder="000" aria-describedby="lock-feedback">
             <button class="primary" type="submit">Try code</button>
           </div>
         </form>
-        <p class="feedback" id="lock-feedback">3 tries left.</p>
+        <p class="feedback" id="lock-feedback">The chest waits in the corner. 3 tries left.</p>
         <button class="primary retry" id="lock-retry" hidden>Reset the lock</button>
       </div>
     </div>`;
@@ -297,13 +297,17 @@ export function mountStudy(root: HTMLElement, win: Outcome, announce: Announce) 
     root.querySelector('#journal-entries')!.innerHTML = clueIds.filter((key) => found.has(key)).map((key) =>
       `<li><strong>${clues[key].label}</strong> ${clues[key].note}</li>`,
     ).join('');
+    room.setProgress(found.size, clueIds.length);
+    if (found.size === clueIds.length && tries === LOCK_TRIES) {
+      feedback.textContent = 'Every clue is in your notebook. The chest’s brass lock gleams in the candlelight.';
+    }
     announce(`${clues[id].label}. ${clues[id].note}`);
   }
 
   for (const id of clueIds) {
     root.querySelector(`[data-clue="${id}"]`)!.addEventListener('click', () => inspect(id));
   }
-  const disposeRoom = mountRoom(view, inspect);
+  const room = mountRoom(view, inspect);
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -320,7 +324,7 @@ export function mountStudy(root: HTMLElement, win: Outcome, announce: Announce) 
       return;
     }
     tries--;
-    feedback.textContent = tries === 0 ? 'The lock jammed. Reset it to try again. Your clues stay in the notebook.' : `That didn’t open it. ${tries} ${tries === 1 ? 'try' : 'tries'} left.`;
+    feedback.textContent = tries === 0 ? 'The lock jams with a dull clunk. Reset it to try again. Your clues stay in the notebook.' : `The dials click, but the lock holds fast. ${tries} ${tries === 1 ? 'try' : 'tries'} left.`;
     announce(feedback.textContent);
     if (tries === 0) {
       form.hidden = true;
@@ -336,10 +340,10 @@ export function mountStudy(root: HTMLElement, win: Outcome, announce: Announce) 
     form.hidden = false;
     retry.hidden = true;
     code.value = '';
-    feedback.textContent = '3 tries left.';
+    feedback.textContent = 'The lock springs free again. 3 tries left.';
     announce('Lock reset. Three tries left.');
     code.focus();
   });
 
-  return disposeRoom;
+  return room.dispose;
 }
