@@ -298,7 +298,7 @@ export function mountStudy(root: HTMLElement, win: Outcome, announce: Announce) 
       `<li><strong>${clues[key].label}</strong> ${clues[key].note}</li>`,
     ).join('');
     room.setProgress(found.size, clueIds.length);
-    if (found.size === clueIds.length) {
+    if (found.size === clueIds.length && tries === LOCK_TRIES) {
       feedback.textContent = 'Every clue is in your notebook. The chest’s brass lock gleams in the candlelight.';
     }
     announce(`${clues[id].label}. ${clues[id].note}`);
