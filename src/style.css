@@ -96,6 +96,10 @@ h1:focus, h2:focus { outline: none; }
 .gold-text { color: var(--gold); }
 
 /* Pass */
+.hero { position: relative; overflow: hidden; border: 2px solid var(--line); border-radius: 8px; box-shadow: var(--shadow); }
+.hero-art { display: block; width: 100%; height: auto; max-height: 190px; object-fit: cover; image-rendering: pixelated; }
+.hero-label { position: absolute; left: 12px; top: 10px; color: var(--gold); font: 800 12px var(--mono); letter-spacing: 0.2em; text-shadow: 2px 2px 0 #000; }
+.reveal-art { display: grid; place-items: center; }
 .view-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .xp-head { display: flex; justify-content: space-between; margin-bottom: 8px; font: 700 14px var(--mono); }
 .meter { height: 14px; border: 2px solid var(--line); border-radius: 4px; background: #0d0f16; overflow: hidden; }
@@ -109,7 +113,7 @@ h1:focus, h2:focus { outline: none; }
 .tier-num { padding: 4px; border-radius: 4px; background: var(--panel-2); text-align: center; font: 800 12px var(--mono); color: var(--muted); }
 .tier.reached .tier-num { background: #2c5a17; color: #d8ffc2; }
 .reward {
-  display: grid; align-content: space-between; justify-items: center; gap: 6px; min-height: 132px;
+  display: grid; grid-template-rows: 44px 1fr auto; justify-items: center; align-items: center; gap: 6px; min-height: 132px;
   padding: 10px; border: 2px solid var(--line); border-radius: 6px; background: var(--panel); text-align: center; opacity: 0.6;
 }
 .reward.open { opacity: 1; border-color: #4f8f2b; }
@@ -117,7 +121,8 @@ h1:focus, h2:focus { outline: none; }
 .reward.premium.open { border-color: var(--gold); box-shadow: 0 0 18px #ffcf4a33; }
 .reward.premium.paywalled { opacity: 0.85; }
 .tier.final .reward.premium { min-height: 150px; border-color: var(--gold); }
-.reward-icon { font-size: 28px; line-height: 1; }
+.reward-icon { display: grid; place-items: center; min-height: 40px; font-size: 28px; line-height: 1; }
+.sprite { image-rendering: pixelated; }
 .reward-name { font-size: 13px; font-weight: 600; line-height: 1.25; }
 .state { color: var(--muted); font: 11px var(--mono); }
 .reward .btn { padding: 6px 10px; font-size: 12px; }
@@ -127,7 +132,7 @@ h1:focus, h2:focus { outline: none; }
 .mission-head { display: flex; gap: 12px; align-items: center; }
 .mission-head h2 { font: 800 1.05rem var(--mono); }
 .mission-head p { color: var(--muted); font-size: 13px; }
-.mission-icon { font-size: 30px; }
+.mission-icon { display: grid; flex: none; }
 .quests { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
 .quests li { display: grid; grid-template-columns: 20px 1fr auto; gap: 6px; align-items: start; }
 .quests li.done { color: var(--muted); text-decoration: line-through; }
