@@ -79,6 +79,7 @@ export function mountTycoon(root: HTMLElement) {
       h('div', { class: 'bsod', onClick: close },
         h('h2', {}, BSOD.title),
         h('p', {}, BSOD.body),
+        h('ol', { class: 'bsod-steps' }, ...BSOD.steps.map((step) => h('li', {}, step))),
         h('p', { class: 'bsod-code' }, BSOD.code),
         h('p', { class: 'bsod-small' }, '(Click anywhere to restart.)')),
     ], { className: 'modal-bsod' });

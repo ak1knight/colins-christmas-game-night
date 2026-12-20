@@ -90,7 +90,24 @@ h1:focus, h2:focus { outline: none; }
 .countdown { color: var(--red); font: 700 12px var(--pixel); }
 .top-actions { display: flex; flex-wrap: wrap; gap: 14px; }
 .narrator { margin: 22px 0; padding: 8px 12px; border-left: 8px solid var(--grass); background: #ffffff08; color: var(--muted); font: 13px/1.4 var(--pixel); }
-.narrator::before { content: '[Narrator] '; color: var(--grass); }
+.narrator { display: flex; align-items: baseline; gap: 10px; }
+.narrator::before { content: '[Narrator]'; color: var(--grass); }
+.narrator-text { flex: 1; min-height: 1.4em; }
+.narrator-text.typing::after { content: '▍'; margin-left: 2px; animation: blink 0.8s steps(2) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.regen { padding: 0 8px; border: 0; background: none; color: var(--muted); font: 800 18px var(--pixel); }
+.regen:hover { color: var(--text); }
+.tokens { align-self: center; color: var(--muted); font: 12px var(--pixel); }
+.emdash { color: var(--text); text-decoration: underline dotted; }
+.studio[role='button'] { cursor: var(--cursor, pointer); }
+.bsod-steps { margin: 0; padding-left: 28px; font-size: 1.2rem; }
+.chat { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; max-height: 52vh; overflow-y: auto; padding-right: 8px; }
+.chat li { max-width: 88%; padding: 8px 12px; font-size: 14px; border: 4px solid var(--line); background: var(--panel-2); }
+.chat li.you { justify-self: end; border-color: #4f8f2b; background: #1f3a14; }
+.chat .who { display: block; color: var(--muted); font: 700 10px var(--pixel); letter-spacing: 0.14em; text-transform: uppercase; }
+.think-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; font: 14px var(--pixel); color: var(--muted); }
+.think-list li:last-child { color: var(--text); }
+.think-list li::before { content: '▸ '; color: var(--grass); }
 .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-top: 36px; color: var(--muted); font-size: 12px; }
 .linklike { padding: 0; border: 0; background: none; color: var(--muted); text-decoration: underline; font-size: 12px; }
 .secret { opacity: 0.35; padding: 8px 12px; }

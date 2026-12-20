@@ -103,7 +103,7 @@ export type UpgradeId = 'mouse' | 'brother' | 'mom' | 'channel' | 'sponsor';
 
 export const UPGRADES: { id: UpgradeId; name: string; blurb: string; base: number; growth: number; click?: number; cps?: number }[] = [
   { id: 'mouse', name: 'Gaming Mouse (RGB)', blurb: '+1 per click. The RGB adds 40% speed. Allegedly.', base: 15, growth: 1.4, click: 1 },
-  { id: 'brother', name: 'Auto-Clicker (your brother)', blurb: '+1/s. Does it for free. Suspicious.', base: 30, growth: 1.22, cps: 1 },
+  { id: 'brother', name: 'Auto-Clicker (Alex)', blurb: '+1/s. Does it for free. Suspicious.', base: 30, growth: 1.22, cps: 1 },
   { id: 'mom', name: 'Passive Income (Mom)', blurb: '+6/s. “Have you eaten?”', base: 180, growth: 1.22, cps: 6 },
   { id: 'channel', name: 'YouTube Channel (12 subs)', blurb: '+28/s. 11 of them are family.', base: 900, growth: 1.22, cps: 28 },
   { id: 'sponsor', name: 'Sponsorship Deal', blurb: '+130/s. Brought to you by a VPN.', base: 4500, growth: 1.22, cps: 130 },
