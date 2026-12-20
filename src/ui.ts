@@ -42,6 +42,14 @@ export function openDialog(build: (close: () => void) => Node[] | Node, options:
   const content = build(close);
   dialog.append(...(Array.isArray(content) ? content : [content]));
   if (options.dismissible === false) dialog.addEventListener('cancel', (event) => event.preventDefault());
+  else {
+    // On phones dialogs are bottom sheets: a tap on the dimmed area outside closes them.
+    dialog.addEventListener('click', (event) => {
+      const box = dialog.getBoundingClientRect();
+      const outside = event.clientY < box.top || event.clientY > box.bottom || event.clientX < box.left || event.clientX > box.right;
+      if (outside && matchMedia('(max-width: 760px)').matches) close();
+    });
+  }
   dialog.addEventListener('close', () => {
     dialog.remove();
     options.onClose?.();
