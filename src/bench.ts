@@ -4,6 +4,7 @@ import {
 } from './game';
 import { achieve, complete, grant, state, subscribe, update } from './store';
 import { sfx } from './audio';
+import { icon } from './pass-art';
 import { h } from './ui';
 
 const SNARK = [
@@ -112,11 +113,11 @@ export function mountBench(root: HTMLElement, onBack: () => void) {
         class: `slot${cell ? ' filled' : ''}${mark ? ` mark-${mark}` : ''}`,
         'aria-label': `Row ${r + 1}, column ${c + 1}: ${cell ? ITEMS[cell].name : 'empty'}${mark ? ` (${mark === 'ok' ? 'correct' : mark === 'close' ? 'right item, wrong slot' : 'wrong'})` : ''}`,
         onClick: () => place(r, c),
-      }, cell ? ITEMS[cell].icon : '');
+      }, cell ? icon(cell, 44) : null);
     })));
     const match = matchRecipe(grid);
     resultEl.replaceChildren(match
-      ? h('button', { class: 'slot filled result ready', 'aria-label': `Take ${match.count}x ${ITEMS[match.out].name}`, onClick: take }, ITEMS[match.out].icon, match.count > 1 ? h('small', {}, `x${match.count}`) : null)
+      ? h('button', { class: 'slot filled result ready', 'aria-label': `Take ${match.count}x ${ITEMS[match.out].name}`, onClick: take }, icon(match.out, 44), match.count > 1 ? h('small', {}, `x${match.count}`) : null)
       : h('div', { class: 'slot result', 'aria-label': 'Result slot, empty' }, '→'));
   }
 
@@ -130,7 +131,7 @@ export function mountBench(root: HTMLElement, onBack: () => void) {
         'aria-pressed': String(selected === id),
         'data-tip': ITEMS[id].blurb,
         onClick: () => { selected = id; sfx('click'); renderAll(); },
-      }, h('span', { 'aria-hidden': 'true' }, ITEMS[id].icon), h('span', {}, ITEMS[id].name), h('em', {}, `x${inventory[id] ?? 0}`))))
+      }, icon(id, 28), h('span', {}, ITEMS[id].name), h('em', {}, `x${inventory[id] ?? 0}`))))
       : [h('li', { class: 'empty' }, 'Your inventory is empty. Earn items in Tycoon and Fishing.')]));
   }
 
@@ -151,7 +152,7 @@ export function mountBench(root: HTMLElement, onBack: () => void) {
           ...[0, 1, 2].flatMap((r) => [0, 1, 2].map((c) => {
             const cell = recipe.pattern[r]?.[c] ?? null;
             const seen = rows.includes(r) || (recipe.pattern.length <= r && rows.length > 0);
-            return h('span', { class: `mini${cell ? ' on' : ''}${seen ? '' : ' unknown'}` }, !seen ? '?' : cell ? ITEMS[cell].icon : '');
+            return h('span', { class: `mini${cell ? ' on' : ''}${seen ? '' : ' unknown'}` }, !seen ? '?' : cell ? icon(cell, 24) : null);
           }))),
         h('p', {}, partial ? 'Part of this page is missing.' : `Makes ${recipe.count}x ${ITEMS[recipe.out].name}.`));
     }));

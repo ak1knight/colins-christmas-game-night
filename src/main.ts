@@ -6,36 +6,41 @@ import { mountBench } from './bench';
 import { achieve, complete, flush, resetEverything, state, subscribe, tier, update } from './store';
 import { setMuted, sfx } from './audio';
 import { canUnseal, normalizeCode, unseal } from './seal';
-import { COOKIE, CREDITS, DLC_TEASE, LOADING_TIPS, NARRATOR, PASS_TITLE, PATCH_NOTES, SINCERE_NOTE, STUDIO } from './copy';
+import { COOKIE, CREDITS, DLC_TEASE, END_CARD, LOADING_TIPS, NARRATOR, PASS_TITLE, PATCH_NOTES, REVEAL_NOTE, SINCERE_NOTE, STUDIO } from './copy';
+import { bindPromptTriggers, consoleBanner, mountTokens, thinking, typeInto } from './ai';
 import { TIER_COUNT, type Mode } from './game';
 import { toast } from './toast';
-import { icon } from './pass-art';
+import { cursorCss, icon } from './pass-art';
 import { h, openDialog, reducedMotion } from './ui';
 
 type View = 'pass' | Mode;
 
 const app = document.querySelector<HTMLElement>('#app')!;
 setMuted(state().muted);
+document.documentElement.style.setProperty('--cursor', cursorCss());
 
 // ---------- Shell ----------
 
 const countdown = h('span', { class: 'countdown' });
 const muteBtn = h('button', { class: 'btn small', onClick: toggleMute });
 const premiumBtn = h('button', { class: 'btn small gold', onClick: () => openPremium() });
-const narrator = h('p', { class: 'narrator', 'aria-hidden': 'true' });
+const narratorText = h('span', { class: 'narrator-text', 'aria-hidden': 'true' });
+const regen = h('button', { class: 'regen', 'aria-label': 'Regenerate response', 'data-tip': 'Regenerate response', onClick: () => { achieve('regen'); sfx('click'); nextNarration(); } }, '↻');
+const narrator = h('p', { class: 'narrator' }, narratorText, regen);
+const studioName = h('span', { class: 'studio' }, STUDIO);
 const main = h('main', { class: 'view', id: 'view' });
 
 app.append(
   h('header', { class: 'topbar' },
     h('div', { class: 'brand' },
-      h('span', { class: 'studio' }, STUDIO),
+      studioName,
       h('h1', {}, PASS_TITLE),
       countdown),
-    h('div', { class: 'top-actions' }, premiumBtn, muteBtn)),
+    h('div', { class: 'top-actions' }, mountTokens(), premiumBtn, muteBtn)),
   narrator,
   main,
   h('footer', { class: 'foot' },
-    h('span', {}, `© ${new Date().getFullYear()} ${STUDIO}. All wrongs reserved.`),
+    h('span', {}, `© ${new Date().getFullYear()} ${STUDIO}. Made by a human `, h('span', { class: 'emdash', 'data-tip': 'Yes, we noticed too.' }, '—'), ' with a chatbot. All wrongs reserved.'),
     h('button', { class: 'linklike', 'data-tip': 'Starts the whole season over. Dramatic.', onClick: reset }, 'Reset progress')));
 
 function renderChrome() {
@@ -59,10 +64,10 @@ function toggleMute() {
 function reset() {
   openDialog((close) => [
     h('h2', {}, 'Reset all progress?'),
-    h('p', {}, 'Every tier, item and achievement goes away. Your premium unlock goes too, so you will need the code again.'),
+    h('p', {}, 'I apologize for the confusion, but this will erase every tier, item and achievement, including your premium unlock. You will need the code again.'),
     h('div', { class: 'dialog-actions' },
       h('button', { class: 'btn', onClick: close }, 'Never mind'),
-      h('button', { class: 'btn danger', onClick: () => { resetEverything(); setMuted(false); close(); go('pass', true); } }, 'Reset everything')),
+      h('button', { class: 'btn danger', onClick: () => { resetEverything(); setMuted(false); close(); go('pass', true); toast('info', 'I’ve reset your progress.', 'Is there anything else I can help you with?'); } }, 'Reset everything')),
   ]);
 }
 
@@ -81,7 +86,7 @@ window.setInterval(updateCountdown, 60000);
 
 let narratorIndex = 0;
 function nextNarration() {
-  narrator.textContent = NARRATOR[narratorIndex++ % NARRATOR.length];
+  typeInto(narratorText, NARRATOR[narratorIndex++ % NARRATOR.length]);
 }
 nextNarration();
 window.setInterval(nextNarration, 14000);
@@ -89,7 +94,8 @@ window.setInterval(nextNarration, 14000);
 let idleTimer: number | undefined;
 function bumpIdle() {
   window.clearTimeout(idleTimer);
-  idleTimer = window.setTimeout(() => achieve('grass'), 120000);
+  document.title = `${PASS_TITLE}`;
+  idleTimer = window.setTimeout(() => { achieve('grass'); document.title = `${PASS_TITLE} (generating…)`; }, 120000);
 }
 ['pointerdown', 'keydown'].forEach((name) => window.addEventListener(name, bumpIdle, { passive: true }));
 bumpIdle();
@@ -99,7 +105,7 @@ let tipTimer: number | undefined;
 document.addEventListener('mouseover', (event) => {
   const tip = (event.target as HTMLElement).closest?.('[data-tip]');
   window.clearTimeout(tipTimer);
-  if (tip) tipTimer = window.setTimeout(() => achieve('tooltip'), 700);
+  if (tip) tipTimer = window.setTimeout(() => achieve(tip.classList.contains('emdash') ? 'emdash' : 'tooltip'), 700);
 });
 
 const konami = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
@@ -204,6 +210,7 @@ async function openReveal() {
   if (!s.premium || tier() < TIER_COUNT) return;
   const gift = await unseal(s.premium);
   if (!gift) { toast('info', 'Could not open the reward', 'Reload the page and try your code again.'); return; }
+  if (!s.claimed) await thinking();
   update((draft) => { draft.claimed = true; });
   sfx('tier');
   const copy = h('button', { class: 'btn', onClick: async () => {
@@ -213,13 +220,14 @@ async function openReveal() {
     h('p', { class: 'eyebrow' }, 'Tier 10 · Premium reward'),
     h('div', { class: 'reveal-art' }, icon('giftcard', 96)),
     h('h2', {}, '$50 Game Haven Gift Card'),
-    h('p', {}, 'Rewards claimed. This one is real.'),
+    h('p', {}, REVEAL_NOTE),
     h('output', { class: 'gift-code', 'aria-label': 'Gift card code' }, gift),
     h('div', { class: 'dialog-actions' }, copy),
     h('p', { class: 'fine-print' }, 'Your code stays here. Come back to this page anytime and press “View your code”.'),
     h('div', { class: 'dialog-actions' },
       h('button', { class: 'btn primary', onClick: () => { close(); credits(); } }, 'Roll credits'),
-      h('button', { class: 'btn', onClick: close }, 'Close')),
+      h('button', { class: 'btn', onClick: close }, 'Close'),
+      h('button', { class: 'btn small', onClick: (event) => { achieve('optimal'); (event.currentTarget as HTMLElement).textContent = 'Gift is already optimal.'; } }, '↻ Regenerate gift')),
   ], { className: 'modal-reveal' });
 }
 
@@ -227,7 +235,8 @@ function credits() {
   const rolling = h('div', { class: 'credits-roll' },
     h('h2', {}, PASS_TITLE),
     ...CREDITS.map(([role, who]) => h('p', {}, h('small', {}, role), h('strong', {}, who))),
-    h('p', { class: 'dlc' }, DLC_TEASE));
+    h('p', { class: 'dlc' }, DLC_TEASE),
+    h('p', { class: 'fine-print' }, END_CARD));
   const loot = h('button', { class: 'btn', onClick: () => {
     loot.disabled = true;
     loot.textContent = 'Just kidding. 😇 Nothing costs $0.99 here.';
@@ -299,6 +308,8 @@ async function readCodeFromLink() {
 }
 
 window.addEventListener('beforeunload', flush);
+bindPromptTriggers(studioName);
+consoleBanner();
 mount('pass');
 showPatchNotes();
 void readCodeFromLink();
