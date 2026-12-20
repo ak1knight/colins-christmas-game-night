@@ -8,7 +8,7 @@ Season 1: Colin’s Christmas is a browser battle-pass e-card built with TypeScr
 
 ## Gift card code
 
-Never commit the real gift card code in plain text. Run `node scripts/seal.mjs <unlock-code> <gift-card-code>` to regenerate `src/sealed.ts`. The unlock code is what the physical card and QR carry (`https://<site>/#code=<unlock-code>`). The committed `sealed.ts` uses the demo unlock code `DEMO-CODE`; replace it before deploying.
+Never commit the real gift card code in plain text. Run `UNLOCK_CODE=<unlock-code> GIFT_CODE=<gift-card-code> node scripts/seal.mjs` to regenerate `src/sealed.ts` (env vars keep the codes out of shell history; the unlock code must be at least 12 letters or digits). `scripts/check-seal.mjs` runs in the deploy workflow and fails the deploy while `DEMO-CODE` still opens the seal; set the repo variable `ALLOW_DEMO_SEAL=true` to deploy a demo build on purpose. The unlock code is what the physical card and QR carry (`https://<site>/#code=<unlock-code>`). The committed `sealed.ts` uses the demo unlock code `DEMO-CODE`; replace it before deploying.
 
 ## Build and Development
 

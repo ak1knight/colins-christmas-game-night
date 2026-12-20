@@ -1,16 +1,33 @@
-// Usage: node scripts/seal.mjs <unlock-code> <gift-card-code>
+// Usage: UNLOCK_CODE=<unlock-code> GIFT_CODE=<gift-card-code> node scripts/seal.mjs
+//    or: node scripts/seal.mjs <unlock-code> <gift-card-code>   (lands in shell history; prefer the env vars)
 // Encrypts the real gift card code with the unlock code and writes src/sealed.ts.
 // Only someone holding the unlock code (the physical card / QR) can read the gift card code.
 import { writeFileSync } from 'node:fs';
 import { webcrypto } from 'node:crypto';
 
-const [unlock, gift] = process.argv.slice(2);
+const [argUnlock, argGift] = process.argv.slice(2);
+const unlock = process.env.UNLOCK_CODE ?? argUnlock;
+const gift = process.env.GIFT_CODE ?? argGift;
 if (!unlock || !gift) {
-  console.error('Usage: node scripts/seal.mjs <unlock-code> <gift-card-code>');
+  console.error('Usage: UNLOCK_CODE=<unlock-code> GIFT_CODE=<gift-card-code> node scripts/seal.mjs');
   process.exit(1);
 }
 
 const normalize = (code) => code.toUpperCase().replace(/[^A-Z0-9]/g, '');
+// The sealed blob is public, so the unlock code is the only thing standing between the internet and the gift card.
+// 12 random characters from 32 symbols is about 60 bits, which is far out of reach at 250k PBKDF2 rounds.
+const MIN_LENGTH = 12;
+if (normalize(unlock).length < MIN_LENGTH) {
+  console.error(`Unlock code is too short: it needs at least ${MIN_LENGTH} letters or digits (dashes and spaces do not count). Try: ${suggest()}`);
+  process.exit(1);
+}
+
+// Avoids 0/O and 1/I/L so it survives being typed from a printed card.
+function suggest() {
+  const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const pick = () => alphabet[webcrypto.getRandomValues(new Uint32Array(1))[0] % alphabet.length];
+  return [0, 1, 2].map(() => Array.from({ length: 4 }, pick).join('')).join('-');
+}
 const ITERATIONS = 250000;
 const b64 = (bytes) => Buffer.from(bytes).toString('base64');
 const { subtle } = webcrypto;

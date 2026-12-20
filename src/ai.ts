@@ -10,6 +10,8 @@ let typingTimer: number | undefined;
 /** Streams text into an element one character at a time, like a chatbot. */
 export function typeInto(el: HTMLElement, text: string) {
   window.clearInterval(typingTimer);
+  // The parent renders the full line invisibly (see .narrator-text), so its height never changes while typing.
+  el.parentElement?.setAttribute('data-full', text);
   if (reducedMotion()) {
     el.textContent = text;
     el.classList.remove('typing');

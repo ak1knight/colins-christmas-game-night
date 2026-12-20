@@ -75,8 +75,10 @@ export function mountTycoon(root: HTMLElement) {
 
   function bsod() {
     achieve('bsod');
+    const opened = performance.now();
     openDialog((close) => [
-      h('div', { class: 'bsod', onClick: close },
+      // Ignore the click that was already mid-spam when the screen appeared.
+      h('div', { class: 'bsod', onClick: () => { if (performance.now() - opened > 900) close(); } },
         h('h2', {}, BSOD.title),
         h('p', {}, BSOD.body),
         h('ol', { class: 'bsod-steps' }, ...BSOD.steps.map((step) => h('li', {}, step))),

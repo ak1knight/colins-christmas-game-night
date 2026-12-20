@@ -92,8 +92,11 @@ h1:focus, h2:focus { outline: none; }
 .narrator { margin: 22px 0; padding: 8px 12px; border-left: 8px solid var(--grass); background: #ffffff08; color: var(--muted); font: 13px/1.4 var(--pixel); }
 .narrator { display: flex; align-items: baseline; gap: 10px; }
 .narrator::before { content: '[Narrator]'; color: var(--grass); }
-.narrator-text { flex: 1; min-height: 1.4em; }
-.narrator-text.typing::after { content: '▍'; margin-left: 2px; animation: blink 0.8s steps(2) infinite; }
+.narrator-text { flex: 1; display: grid; min-height: 2.8em; }
+.narrator-text::before { content: attr(data-full); grid-area: 1 / 1; visibility: hidden; }
+.narrator-typed { grid-area: 1 / 1; }
+.narrator-typed.typing::after { content: '▍'; margin-left: 2px; animation: blink 0.8s steps(2) infinite; }
+@media (max-width: 760px) { .narrator-text { min-height: 5.6em; } }
 @keyframes blink { 50% { opacity: 0; } }
 .regen { padding: 0 8px; border: 0; background: none; color: var(--muted); font: 800 18px var(--pixel); }
 .regen:hover { color: var(--text); }
@@ -211,7 +214,7 @@ main[data-view='tycoon'] .view-body, main[data-view='fishing'] .view-body, main[
 .up-owned { grid-row: 2; grid-column: 3; justify-self: end; align-self: start; color: var(--muted); font: 12px var(--pixel); }
 
 /* BSOD */
-dialog.modal-bsod { width: 100vw; max-width: none; height: 100vh; max-height: none; margin: 0; padding: 0; border: 0; background: #0a64c8; }
+dialog.modal.modal-bsod { width: 100vw; max-width: none; height: 100vh; max-height: none; margin: 0; padding: 0; border: 0; background: #0a64c8; box-shadow: none; overflow: auto; }
 .bsod { display: grid; align-content: center; gap: 16px; min-height: 100vh; padding: clamp(24px, 8vw, 90px); background: #0a64c8; color: #fff; font-family: system-ui, sans-serif; }
 .bsod h2 { font-size: clamp(4rem, 20vw, 9rem); font-weight: 300; }
 .bsod p { max-width: 640px; font-size: 1.3rem; }
@@ -318,6 +321,8 @@ dialog.modal h2 { font: 800 1.35rem var(--pixel); }
 .credits-roll .dlc { color: var(--gold); font: 700 14px var(--pixel); }
 @keyframes roll { to { transform: translateY(-100%); } }
 .credits-actions { justify-content: center; }
+.credits.ended { overflow: auto; mask-image: none; }
+.credits-note { display: grid; align-content: center; min-height: 100%; padding: 8px 4px; }
 .note { padding: 12px; border: 4px solid var(--grass); background: #7bd14712; font-size: 14px; }
 .note p + p { margin-top: 8px; }
 .loading { position: fixed; z-index: 200; inset: 0; display: grid; align-content: center; justify-items: center; gap: 12px; padding: 24px; background: #0a0c12; text-align: center; }

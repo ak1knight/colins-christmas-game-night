@@ -131,6 +131,9 @@ export const SINCERE_NOTE = [
 
 ACHIEVEMENTS.sibling = ['Brought to You By Family', 'You hired Mom. She did not ask for a salary, just updates.'];
 
+// TODO(Alex): make this exact once you know how the card is redeemed (in store, online, which URL).
+export const REDEEM_NOTE = 'To redeem it, give this code to Game Haven, in store or at their checkout if they let you. If it gives you any trouble, text Alex.';
+
 export const REVEAL_NOTE = 'Rewards claimed. Unlike everything else on this site, this one has been independently verified by a human.';
 
 export const THINKING = ['Considering Christmas…', 'Reading 4,000 gift cards…', 'Confirming this one is real…', 'Done.'];
