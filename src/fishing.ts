@@ -38,7 +38,7 @@ export function mountFishing(root: HTMLElement) {
   const meter = h('div', { class: 'reel-meter', 'aria-hidden': 'true' }, h('div', { class: 'reel-fill' }));
   const reelBtn = h('button', { class: 'btn primary reel-btn', hidden: true }, 'Hold to reel', h('span', { class: 'kbd-hint' }, ' (Space)'));
   const castBtn = h('button', { class: 'btn primary', onClick: cast }, 'Cast line');
-  const assistBtn = h('button', { class: 'btn', 'aria-pressed': 'false', onClick: () => setAssist(!assist) }, 'Assist mode: off');
+  const assistBtn = h('button', { class: 'btn assist', 'aria-pressed': 'false', onClick: () => setAssist(!assist) }, 'Assist mode: off');
   const died = h('div', { class: 'died', hidden: true, 'aria-hidden': 'true' }, h('strong', {}, 'SKILL ISSUE'), h('span', {}, 'The fish got away.'));
   const log = h('ul', { class: 'catch-log' });
   const reelStage = h('div', { class: 'reel-stage', hidden: true }, bar, meter);

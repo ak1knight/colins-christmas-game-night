@@ -20,12 +20,15 @@ export function mountTycoon(root: HTMLElement) {
     art,
     h('span', { class: 'gc-top' }, 'GAME HAVEN'),
     h('span', { class: 'gc-bottom' }, '$ ? ? ?'));
-  const barDollars = h('strong');
-  const barRates = h('span');
-  const bar = h('div', { class: 'balance-bar', 'aria-hidden': 'true' }, barDollars, barRates);
-  // Show the compact bar only once the big balance has scrolled out of view.
-  const watcher = new IntersectionObserver((entries) => bar.classList.toggle('show', !entries[entries.length - 1].isIntersecting));
   const list = h('ul', { class: 'upgrades' });
+  // On phones the shop is a drawer above the tab bar, so the chest stays tappable while you shop.
+  const handleNote = h('span', { class: 'handle-note' });
+  const handle = h('button', { class: 'sheet-handle', 'aria-expanded': 'false', onClick: () => {
+    const open = shop.classList.toggle('open');
+    handle.setAttribute('aria-expanded', String(open));
+    sfx('click');
+  } }, h('span', { class: 'grab', 'aria-hidden': 'true' }), h('strong', {}, 'Upgrades'), handleNote);
+  const shop = h('section', { class: 'panel tycoon-shop' }, h('h2', { class: 'shop-title' }, 'Upgrades'), handle, list);
   const buttons = new Map<UpgradeId, { button: HTMLButtonElement; cost: HTMLElement; owned: HTMLElement }>();
 
   for (const up of UPGRADES) {
@@ -96,8 +99,8 @@ export function mountTycoon(root: HTMLElement) {
     const s = state();
     dollars.textContent = money(s.dollars);
     rates.textContent = `${clickPower(s.owned)} per click · ${perSecond(s.owned)} per second`;
-    barDollars.textContent = money(s.dollars);
-    barRates.textContent = `${clickPower(s.owned)}/click · ${perSecond(s.owned)}/s`;
+    const ready = UPGRADES.filter((up) => s.dollars >= upgradeCost(up.id, s.owned[up.id] ?? 0)).length;
+    handleNote.textContent = ready ? `${ready} ready` : '';
     for (const up of UPGRADES) {
       const refs = buttons.get(up.id)!;
       const cost = upgradeCost(up.id, s.owned[up.id] ?? 0);
@@ -121,17 +124,13 @@ export function mountTycoon(root: HTMLElement) {
   }, 100);
 
   root.replaceChildren(
-    bar,
     h('section', { class: 'panel tycoon-main' },
       h('p', { class: 'eyebrow' }, 'Current balance'),
       dollars, rates,
       h('div', { class: 'card-stage' }, card, pop),
       hint, real),
-    h('section', { class: 'panel tycoon-shop' },
-      h('h2', {}, 'Upgrades'),
-      list));
-  watcher.observe(dollars);
+    shop);
   refresh();
   check();
-  return () => { window.clearInterval(timer); watcher.disconnect(); };
+  return () => { window.clearInterval(timer); };
 }

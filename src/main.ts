@@ -3,12 +3,12 @@ import { mountPass } from './pass';
 import { mountTycoon } from './tycoon';
 import { mountFishing } from './fishing';
 import { mountBench } from './bench';
-import { achieve, complete, flush, resetEverything, state, subscribe, tier, update } from './store';
+import { achieve, complete, flush, resetEverything, state, subscribe, tier, update, xp } from './store';
 import { setMuted, sfx } from './audio';
 import { canUnseal, normalizeCode, unseal } from './seal';
 import { COOKIE, CREDITS, DLC_TEASE, END_CARD, LOADING_TIPS, NARRATOR, PASS_TITLE, PATCH_NOTES, REDEEM_NOTE, REVEAL_NOTE, SINCERE_NOTE, STUDIO } from './copy';
 import { bindPromptTriggers, consoleBanner, mountTokens, thinking, typeInto } from './ai';
-import { QUESTS, TIER_COUNT, type Mode } from './game';
+import { MAX_XP, QUESTS, TIER_COUNT, type Mode } from './game';
 import { toast } from './toast';
 import { cursorCss, icon } from './pass-art';
 import { h, openDialog, reducedMotion } from './ui';
@@ -23,7 +23,7 @@ document.documentElement.style.setProperty('--cursor', cursorCss());
 
 const countdown = h('span', { class: 'countdown' });
 const muteBtn = h('button', { class: 'btn small', onClick: toggleMute });
-const premiumBtn = h('button', { class: 'btn small gold', onClick: () => openPremium() });
+const premiumBtn = h('button', { class: 'btn small gold', onClick: () => { setMenu(false); openPremium(); } });
 const narratorTyped = h('span', { class: 'narrator-typed' });
 const narratorText = h('span', { class: 'narrator-text', 'aria-hidden': 'true' }, narratorTyped);
 const regen = h('button', { class: 'regen', 'aria-label': 'Regenerate response', 'data-tip': 'Regenerate response', onClick: () => { achieve('regen'); sfx('click'); nextNarration(); } }, '↻');
@@ -31,18 +31,56 @@ const narrator = h('p', { class: 'narrator' }, narratorText, regen);
 const studioName = h('span', { class: 'studio' }, STUDIO);
 const main = h('main', { class: 'view', id: 'view' });
 
+// Phone shell: a tier chip and menu in the top bar, and a tab bar for the four sections.
+const tierChip = h('span', { class: 'tier-chip', 'aria-label': 'Pass progress' });
+const menuBtn = h('button', { class: 'menu-btn', 'aria-label': 'Menu', 'aria-expanded': 'false', onClick: () => setMenu(!document.body.classList.contains('menu-open')) }, '☰');
+const menuReset = h('button', { class: 'btn small menu-reset', onClick: () => { setMenu(false); reset(); } }, 'Reset progress');
+function setMenu(open: boolean) {
+  document.body.classList.toggle('menu-open', open);
+  menuBtn.setAttribute('aria-expanded', String(open));
+}
+document.addEventListener('click', (event) => {
+  if (document.body.classList.contains('menu-open') && !(event.target as Element).closest('.topbar')) setMenu(false);
+});
+window.addEventListener('keydown', (event) => { if (event.key === 'Escape') setMenu(false); });
+
+const tabDefs: { id: View; label: string; art: string }[] = [
+  { id: 'pass', label: 'Pass', art: 'giftcard' },
+  { id: 'tycoon', label: 'Tycoon', art: 'coin' },
+  { id: 'fishing', label: 'Fishing', art: 'rod' },
+  { id: 'bench', label: 'Bench', art: 'bench' },
+];
+const tabButtons = new Map<View, HTMLButtonElement>();
+const tabbar = h('nav', { class: 'tabbar', 'aria-label': 'Sections' }, ...tabDefs.map((tab) => {
+  const button = h('button', { class: 'tab', onClick: () => {
+    setMenu(false);
+    if (view === tab.id) { window.scrollTo(0, 0); return; }
+    sfx('click');
+    go(tab.id);
+  } }, h('span', { class: 'tab-icon', 'aria-hidden': 'true' }, icon(tab.art, 28)), h('span', { class: 'tab-label' }, tab.label));
+  tabButtons.set(tab.id, button);
+  return button;
+}));
+const phone = matchMedia('(max-width: 760px)');
+
 app.append(
   h('header', { class: 'topbar' },
     h('div', { class: 'brand' },
       studioName,
-      h('h1', {}, PASS_TITLE),
+      // On phones the "Season 1: " prefix is dropped to fit the top bar.
+      h('h1', {}, ...(PASS_TITLE.includes(': ')
+        ? [h('span', { class: 'season' }, PASS_TITLE.slice(0, PASS_TITLE.indexOf(': ') + 2)), PASS_TITLE.slice(PASS_TITLE.indexOf(': ') + 2)]
+        : [PASS_TITLE])),
       h('div', { class: 'meta-row' }, countdown, mountTokens())),
-    h('div', { class: 'top-actions' }, premiumBtn, muteBtn)),
+    tierChip, menuBtn,
+    h('div', { class: 'top-actions' }, premiumBtn, muteBtn),
+    menuReset),
   narrator,
   main,
   h('footer', { class: 'foot' },
     h('span', {}, `© ${new Date().getFullYear()} ${STUDIO}. Made by a human `, h('span', { class: 'emdash', 'data-tip': 'Yes, we noticed too.' }, '—'), ' with a chatbot. All wrongs reserved.'),
-    h('button', { class: 'linklike', 'data-tip': 'Starts the whole season over. Dramatic.', onClick: reset }, 'Reset progress')));
+    h('button', { class: 'linklike', 'data-tip': 'Starts the whole season over. Dramatic.', onClick: reset }, 'Reset progress')),
+  tabbar);
 
 function renderChrome() {
   const s = state();
@@ -52,6 +90,8 @@ function renderChrome() {
   muteBtn.setAttribute('aria-pressed', String(s.muted));
   premiumBtn.textContent = s.premium ? '★ Premium ✓' : '★ Get Premium  $9.99';
   premiumBtn.disabled = Boolean(s.premium);
+  tierChip.textContent = `Tier ${tier()} · ${xp()} XP`;
+  tierChip.setAttribute('aria-label', `Tier ${tier()}, ${xp()} of ${MAX_XP} XP`);
 }
 subscribe(renderChrome);
 renderChrome();
@@ -131,6 +171,11 @@ function mount(next: View) {
   disposeView?.();
   view = next;
   main.dataset.view = next;
+  document.body.dataset.view = next;
+  for (const [id, button] of tabButtons) {
+    button.classList.toggle('active', id === next);
+    if (id === next) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
+  }
   main.replaceChildren();
   const body = h('div', { class: 'view-body' });
   if (next === 'pass') {
@@ -158,10 +203,21 @@ function mount(next: View) {
   main.querySelector<HTMLElement>('.mode-head h2')!.tabIndex = -1;
 }
 
+function arrive(next: View) {
+  const from = lastMode;
+  mount(next);
+  window.scrollTo(0, 0);
+  // Coming back from a game, put keyboard focus on that game's Play button.
+  const back = next === 'pass' && from ? main.querySelector<HTMLElement>(`[data-key="play-${from}"]`) : null;
+  (back ?? main.querySelector<HTMLElement>('h2'))?.focus({ preventScroll: true });
+}
+
 function go(next: View, instant = false) {
   window.clearTimeout(loadingTimer);
   document.querySelector('.loading')?.remove();
   if (instant) { mount(next); return; }
+  // Tabs switch instantly on phones; the loading-screen gags are for bigger screens.
+  if (phone.matches) { arrive(next); return; }
   const tip = LOADING_TIPS[Math.floor(Math.random() * LOADING_TIPS.length)];
   const overlay = h('div', { class: 'loading', role: 'status' },
     h('div', { class: 'spinner', 'aria-hidden': 'true' }),
@@ -171,11 +227,7 @@ function go(next: View, instant = false) {
   const finish = () => {
     window.clearTimeout(loadingTimer);
     overlay.remove();
-    mount(next);
-    window.scrollTo(0, 0);
-    // Coming back from a game, put keyboard focus on that game's Play button.
-    const back = next === 'pass' && lastMode ? main.querySelector<HTMLElement>(`[data-key="play-${lastMode}"]`) : null;
-    (back ?? main.querySelector<HTMLElement>('h2'))?.focus({ preventScroll: true });
+    arrive(next);
   };
   overlay.addEventListener('click', finish);
   document.body.append(overlay);

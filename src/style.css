@@ -103,7 +103,8 @@ h1:focus, h2:focus { outline: none; }
 .meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
 .xp-hint { margin-top: 6px; color: var(--muted); font-size: 13px; }
 .next-quest { margin: -12px 0 22px; color: var(--gold); font: 700 13px var(--pixel); }
-.balance-bar { display: none; }
+.tabbar, .tier-chip, .menu-btn, .menu-reset, .sheet-handle { display: none; }
+.season { display: inline; }
 .bench-main { grid-column: 1; grid-row: 1 / span 2; }
 .bench-inv, .bench-book { grid-column: 2; }
 .emdash { color: var(--text); text-decoration: underline dotted; }
@@ -349,54 +350,127 @@ dialog.modal h2 { font: 800 1.35rem var(--pixel); }
   .studio[role='button'] { padding: 14px 0; margin: -14px 0; }
 }
 
-/* Phones */
+/* Phones: an app shell. A fixed top bar, a fixed tab bar, bottom sheets, and docks above the tab bar for each game's controls. */
 @media (max-width: 760px) {
-  #app { width: calc(100% - 24px); padding-top: 12px; }
-  .topbar { display: grid; gap: 12px; }
-  .brand h1 { margin: 2px 0; font-size: 1.35rem; }
-  .top-actions { flex-wrap: nowrap; gap: 12px; padding: 0 4px; }
-  .top-actions .btn:first-child { flex: 1; }
-  .wide { display: none; }
-  .narrator { align-items: center; margin: 14px 0; font-size: 12px; }
+  :root {
+    --top: calc(56px + env(safe-area-inset-top, 0px));
+    --tabs: calc(64px + env(safe-area-inset-bottom, 0px));
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+    scroll-padding-top: var(--top);
+  }
+  body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  input, .gift-code, .note, .chat { -webkit-user-select: text; user-select: text; }
+  #app { width: calc(100% - 24px); padding: calc(var(--top) + 14px) 0 calc(var(--tabs) + 24px); }
+
+  /* Top bar */
+  .topbar {
+    position: fixed; z-index: 80; top: 0; left: 0; right: 0;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0 10px;
+    grid-template-areas: 'title chip menu' 'studio studio studio' 'meta meta meta' 'actions actions actions' 'reset reset reset';
+    padding: calc(env(safe-area-inset-top, 0px) + 6px) 12px 6px; background: #0b0d14; border-bottom: 4px solid var(--line);
+  }
+  .brand { display: contents; }
+  .brand h1 { grid-area: title; margin: 0; overflow: hidden; font-size: 0.98rem; text-overflow: ellipsis; white-space: nowrap; text-shadow: 2px 2px 0 #000; }
+  .season { display: none; }
+  .tier-chip { grid-area: chip; display: block; padding: 4px 6px; border: 4px solid #4f8f2b; background: #1d3a10; color: #d8ffc2; font: 700 10px var(--pixel); white-space: nowrap; }
+  .menu-btn { grid-area: menu; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--text); font-size: 24px; }
+  .studio, .meta-row, .top-actions, .menu-reset { display: none; }
+  body.menu-open .studio, body.menu-open .studio[role='button'] { display: block; grid-area: studio; margin: 0; padding: 10px 0 2px; }
+  body.menu-open .meta-row { display: flex; grid-area: meta; padding: 6px 0; }
+  body.menu-open .top-actions { display: flex; grid-area: actions; padding: 4px 4px 8px; gap: 12px; flex-wrap: nowrap; }
+  body.menu-open .menu-reset { display: block; grid-area: reset; justify-self: start; margin: 0 4px 10px; }
+  body.menu-open::before { content: ''; position: fixed; z-index: 70; inset: 0; background: #05060acc; }
+
+  /* Tab bar */
+  .tabbar {
+    position: fixed; z-index: 50; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: repeat(4, 1fr);
+    height: var(--tabs); padding-bottom: env(safe-area-inset-bottom, 0px); background: #0b0d14; border-top: 4px solid var(--line);
+  }
+  .tab { position: relative; display: grid; place-items: center; align-content: center; gap: 2px; min-height: 0; padding: 4px 0 2px; border: 0; background: none; color: var(--muted); font: 700 10px var(--pixel); letter-spacing: 0.06em; text-transform: uppercase; }
+  .tab .sprite { opacity: 0.55; }
+  .tab.active { background: #ffffff0d; color: var(--gold); }
+  .tab.active .sprite { opacity: 1; }
+  .tab.active::before { content: ''; position: absolute; top: -4px; left: 14%; right: 14%; height: 4px; background: var(--gold); }
+  .tab:active { background: #ffffff1a; }
+
+  /* Page */
+  .narrator { align-items: center; margin: 0 0 14px; font-size: 12px; }
   .narrator::before { display: none; }
   .narrator-text { min-height: 4.2em; }
+  body:not([data-view='pass']) .narrator { display: none; }
+  body:not([data-view='pass']) .foot, .foot .linklike { display: none; }
   .hero-art { max-height: 84px; }
+  .view-body { animation: tab-in 0.18s steps(4); }
+  @keyframes tab-in { from { opacity: 0; transform: translateY(10px); } }
   .view-body > .missions { order: 1; }
   .view-body > .track-wrap { order: 2; }
-  .mode-head { flex-wrap: wrap; gap: 10px 14px; margin-bottom: 18px; }
-  .next-quest { margin-top: -6px; }
+  .mode-head { margin-bottom: 8px; }
+  .mode-head .btn { display: none; }
+  .mode-head h2 { font-size: 1.15rem; }
+  .next-quest { margin: 0 0 16px; }
   main[data-view='tycoon'] .view-body, main[data-view='fishing'] .view-body, main[data-view='bench'] .view-body { grid-template-columns: minmax(0, 1fr); }
   .bench-main, .bench-inv, .bench-book { grid-column: auto; grid-row: auto; }
-  .back-dup { display: none; }
+  .tier { flex-basis: 128px; }
+
+  /* Tycoon: the shop is a drawer above the tab bar */
+  main[data-view='tycoon'] .view-body { padding-bottom: 84px; }
+  main[data-view='tycoon'] .tycoon-main { display: flex; flex-direction: column; justify-content: center; min-height: calc(100dvh - var(--top) - var(--tabs) - 170px); }
+  main[data-view='tycoon']:has(.tycoon-shop.open) .tycoon-main { justify-content: flex-start; }
+  .card-stage { margin: 12px 0; min-height: 150px; }
+  .gift-card { width: min(260px, 88%); }
+  .shop-title { display: none; }
+  .tycoon-shop {
+    position: fixed; z-index: 40; left: 8px; right: 8px; bottom: calc(var(--tabs) + 8px); display: flex; flex-direction: column;
+    max-height: min(36dvh, 330px); padding: 0; transform: translateY(calc(100% - 48px)); transition: transform 0.22s steps(5);
+  }
+  .tycoon-shop.open { transform: none; }
+  .sheet-handle { position: relative; display: flex; flex: none; align-items: center; justify-content: space-between; width: 100%; min-height: 56px; padding: 18px 16px 6px; border: 0; background: none; color: var(--text); font: 800 14px var(--pixel); }
+  .sheet-handle .grab { position: absolute; top: 8px; left: 50%; width: 48px; height: 6px; margin-left: -24px; background: var(--line); }
+  .handle-note { color: var(--gold); font: 700 12px var(--pixel); }
+  .tycoon-shop .upgrades { flex: 1; min-height: 0; padding: 4px 14px 16px; overflow-y: auto; }
+
+  /* Fishing: the cast/reel buttons live in the thumb zone */
+  main[data-view='fishing'] .view-body { padding-bottom: 100px; }
+  .fishing-main .fish-actions {
+    position: fixed; z-index: 40; left: 8px; right: 8px; bottom: calc(var(--tabs) + 8px); flex-wrap: nowrap; gap: 10px;
+    padding: 10px; background: #0b0d14; box-shadow: 0 -4px 0 0 var(--line), 0 0 0 0 transparent;
+  }
+  .fishing-main .fish-actions .btn { flex: 1 1 0; min-width: 0; min-height: 56px; }
+  .fishing-main .fish-actions .assist { flex: 0 0 38%; padding-inline: 8px; font-size: 11px; }
+  .reel-btn { min-width: 0; }
+
+  /* Workbench: the inventory is a hotbar above the tab bar */
+  main[data-view='bench'] .view-body { padding-bottom: 116px; }
   .craft-row { flex-wrap: nowrap; gap: 14px; }
   .craft-grid { grid-template-columns: repeat(3, 56px); gap: 8px; padding: 14px; }
   .slot { width: 56px; height: 56px; }
-  /* The inventory rides along the bottom of the screen like a hotbar, so you never scroll between it and the grid. */
-  main[data-view='bench'] .view-body { display: flex; flex-direction: column; }
-  .bench-inv { position: sticky; bottom: 8px; z-index: 20; padding: 10px; }
+  .back-dup { display: none; }
+  .bench-main .fish-actions { flex-wrap: nowrap; }
+  .bench-main .fish-actions .btn { flex: 1; padding-inline: 8px; }
+  .bench-inv { position: fixed; z-index: 40; left: 8px; right: 8px; bottom: calc(var(--tabs) + 8px); padding: 10px; }
   .bench-inv h2 { display: none; }
   .inventory { display: flex; gap: 12px; overflow-x: auto; padding: 4px 4px 10px; }
   .inventory li { flex: 0 0 150px; }
   .inventory .empty { flex-basis: auto; }
-  .tier { flex-basis: 128px; }
-  .card-stage { margin: 12px 0; min-height: 150px; }
-  .gift-card { width: min(240px, 86%); }
-  .balance-bar {
-    position: fixed; z-index: 90; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: baseline;
-    padding: 10px 16px; border-bottom: 4px solid var(--grass); background: #0b0d14; font: 700 13px var(--pixel);
-    transform: translateY(-110%); transition: transform 0.2s steps(3);
-  }
-  .balance-bar.show { transform: none; }
-  .balance-bar strong { color: var(--grass); font-size: 1.25rem; }
-  .fish-actions .btn { flex: 1 1 140px; }
-  .reel-btn { min-width: 0; }
-  .toasts { top: 8px; bottom: auto; left: 8px; right: 8px; width: auto; gap: 10px; }
+
+  /* Toasts and banners sit between the bars */
+  .toasts { top: calc(var(--top) + 8px); bottom: auto; left: 8px; right: 8px; width: auto; gap: 10px; }
   .toast { padding: 8px 10px; }
-  .cookies { left: 8px; right: 8px; bottom: 8px; width: auto; padding: 10px; font-size: 12px; }
+  .cookies { left: 8px; right: 8px; bottom: calc(var(--tabs) + 8px); z-index: 60; width: auto; padding: 10px; font-size: 12px; }
   .cookies .dialog-actions { flex-wrap: nowrap; gap: 12px; }
   .cookies .btn { flex: 1; padding-inline: 8px; }
-  body:has(.cookies) #app { padding-bottom: 190px; }
-  .sticky-foot { position: sticky; bottom: -24px; margin-bottom: -24px; padding: 12px 4px 24px; background: var(--panel); }
+  body:has(.cookies) #app { padding-bottom: calc(var(--tabs) + 200px); }
+
+  /* Dialogs become bottom sheets */
+  dialog.modal:not(.modal-bsod) {
+    width: 100%; max-width: none; max-height: 88dvh; margin: auto 0 0; padding: 22px 18px calc(22px + env(safe-area-inset-bottom, 0px));
+    border-width: 4px 0 0; box-shadow: none; animation: sheet-up 0.22s steps(5);
+  }
+  dialog.modal:not(.modal-bsod)::before { content: ''; display: block; flex: none; width: 56px; height: 6px; margin: -10px auto 16px; background: var(--line); }
+  dialog.modal-credits:not(.modal-bsod) { height: 82dvh; max-height: 82dvh; }
+  @keyframes sheet-up { from { transform: translateY(100%); } }
+  .sticky-foot { position: sticky; bottom: -22px; margin-bottom: -22px; padding: 12px 4px 22px; background: var(--panel); }
   .sticky-foot .btn { width: 100%; }
 }
 
