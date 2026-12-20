@@ -9,6 +9,7 @@ import { canUnseal, normalizeCode, unseal } from './seal';
 import { COOKIE, CREDITS, DLC_TEASE, LOADING_TIPS, NARRATOR, PASS_TITLE, PATCH_NOTES, SINCERE_NOTE, STUDIO } from './copy';
 import { TIER_COUNT, type Mode } from './game';
 import { toast } from './toast';
+import { icon } from './pass-art';
 import { h, openDialog, reducedMotion } from './ui';
 
 type View = 'pass' | Mode;
@@ -210,7 +211,8 @@ async function openReveal() {
   } }, 'Copy code');
   openDialog((close) => [
     h('p', { class: 'eyebrow' }, 'Tier 10 · Premium reward'),
-    h('h2', {}, '🎁 $50 Game Haven Gift Card'),
+    h('div', { class: 'reveal-art' }, icon('giftcard', 96)),
+    h('h2', {}, '$50 Game Haven Gift Card'),
     h('p', {}, 'Rewards claimed. This one is real.'),
     h('output', { class: 'gift-code', 'aria-label': 'Gift card code' }, gift),
     h('div', { class: 'dialog-actions' }, copy),

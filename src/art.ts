@@ -1,25 +1,25 @@
 // Original pixel art, drawn in code so there are no image files or licenses to track.
 import type { CatchId } from './game';
 
-type Color = string | null;
-type Buf = Color[][];
+export type Color = string | null;
+export type Buf = Color[][];
 
-const SIZE = 16;
+export const SIZE = 16;
 const OUTLINE = '#1a1c2c';
 
-function blank(): Buf {
+export function blank(): Buf {
   return Array.from({ length: SIZE }, () => Array<Color>(SIZE).fill(null));
 }
 
-function put(buf: Buf, x: number, y: number, color: Color) {
+export function put(buf: Buf, x: number, y: number, color: Color) {
   if (x >= 0 && y >= 0 && x < SIZE && y < SIZE) buf[y][x] = color;
 }
 
-function rect(buf: Buf, x0: number, y0: number, x1: number, y1: number, color: Color) {
+export function rect(buf: Buf, x0: number, y0: number, x1: number, y1: number, color: Color) {
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) put(buf, x, y, color);
 }
 
-function ellipse(buf: Buf, cx: number, cy: number, rx: number, ry: number, color: (x: number, y: number) => Color) {
+export function ellipse(buf: Buf, cx: number, cy: number, rx: number, ry: number, color: (x: number, y: number) => Color) {
   for (let y = 0; y < SIZE; y++) {
     for (let x = 0; x < SIZE; x++) {
       if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1) put(buf, x, y, color(x, y));
@@ -28,7 +28,7 @@ function ellipse(buf: Buf, cx: number, cy: number, rx: number, ry: number, color
 }
 
 /** Adds a one-pixel dark outline around everything drawn. */
-function outline(buf: Buf): Buf {
+export function outline(buf: Buf): Buf {
   const out = buf.map((row) => [...row]);
   for (let y = 0; y < SIZE; y++) {
     for (let x = 0; x < SIZE; x++) {
@@ -133,21 +133,26 @@ const builders: Record<CatchId | 'bobber', () => Buf> = {
 
 const cache = new Map<string, string>();
 
-function dataUrl(name: CatchId | 'bobber'): string {
-  const hit = cache.get(name);
+/** Renders a 16x16 buffer to a cached data URL (4x scale). */
+export function bufUrl(key: string, build: () => Buf): string {
+  const hit = cache.get(key);
   if (hit) return hit;
   const scale = 4;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = SIZE * scale;
   const ctx = canvas.getContext('2d')!;
-  builders[name]().forEach((row, y) => row.forEach((color, x) => {
+  build().forEach((row, y) => row.forEach((color, x) => {
     if (!color) return;
     ctx.fillStyle = color;
     ctx.fillRect(x * scale, y * scale, scale, scale);
   }));
   const url = canvas.toDataURL();
-  cache.set(name, url);
+  cache.set(key, url);
   return url;
+}
+
+function dataUrl(name: CatchId | 'bobber'): string {
+  return bufUrl(name, builders[name]);
 }
 
 export function sprite(name: CatchId | 'bobber', size = 32, className = 'sprite'): HTMLImageElement {
@@ -167,7 +172,7 @@ export const SCENE_H = 112;
 /** Where the bobber sits, as a fraction of the scene. */
 export const BOBBER = { x: 80 / SCENE_W, y: 63 / SCENE_H };
 
-function line(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, color: string) {
+export function line(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1: number, color: string) {
   ctx.fillStyle = color;
   const dx = Math.abs(x1 - x0);
   const dy = -Math.abs(y1 - y0);
@@ -183,7 +188,7 @@ function line(ctx: CanvasRenderingContext2D, x0: number, y0: number, x1: number,
   }
 }
 
-function seeded(seed: number) {
+export function seeded(seed: number) {
   let value = seed;
   return () => {
     value = (value * 1664525 + 1013904223) % 4294967296;
@@ -191,7 +196,7 @@ function seeded(seed: number) {
   };
 }
 
-function pine(ctx: CanvasRenderingContext2D, x: number, base: number, height: number) {
+export function pine(ctx: CanvasRenderingContext2D, x: number, base: number, height: number) {
   ctx.fillStyle = '#5a3a1a';
   ctx.fillRect(x - 1, base - 3, 2, 3);
   const tiers = 3;

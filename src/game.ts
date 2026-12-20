@@ -191,16 +191,16 @@ export const QUESTS: Quest[] = [
 ];
 
 export const TIER_REWARDS: { free: string; premium: string; freeIcon: string; premiumIcon: string }[] = [
-  { free: '1x Dirt Block', freeIcon: '🟫', premium: 'Cursor Skin: Slightly Cooler', premiumIcon: '🖱️' },
-  { free: 'Emote: Thank You', freeIcon: '🙏', premium: 'Title: Certified Gift Enjoyer', premiumIcon: '🏷️' },
-  { free: 'Banner: Unlucky', freeIcon: '🚩', premium: 'Exclusive Hat (Invisible)', premiumIcon: '🎩' },
-  { free: '2x Dirt Block', freeIcon: '🟫', premium: '+3 Brotherly Love (non-refundable)', premiumIcon: '💚' },
-  { free: 'Spray: “gg”', freeIcon: '💬', premium: 'Cape: Sibling Edition', premiumIcon: '🧣' },
-  { free: 'Loading Tip Pack', freeIcon: '💡', premium: 'Developer Commentary (it’s me)', premiumIcon: '🎙️' },
-  { free: 'Wooden Sword (decorative)', freeIcon: '🗡️', premium: 'Season Pass Tax Refund: $0.00', premiumIcon: '🧾' },
-  { free: 'Dirt Block, but blue', freeIcon: '🟦', premium: 'Mystery Box (contains: hope)', premiumIcon: '📦' },
-  { free: 'Nothing (placeholder)', freeIcon: '∅', premium: 'Priority Queue in Life', premiumIcon: '⏩' },
-  { free: 'Title: Tried', freeIcon: '🏅', premium: '$50 Game Haven Gift Card', premiumIcon: '🎁' },
+  { free: '1x Dirt Block', freeIcon: 'dirt', premium: 'Cursor Skin: Slightly Cooler', premiumIcon: 'cursor' },
+  { free: 'Emote: Thank You', freeIcon: 'smiley', premium: 'Title: Certified Gift Enjoyer', premiumIcon: 'tag' },
+  { free: 'Banner: Unlucky', freeIcon: 'flag', premium: 'Exclusive Hat (Invisible)', premiumIcon: 'hat' },
+  { free: '2x Dirt Block', freeIcon: 'dirt', premium: '+3 Brotherly Love (non-refundable)', premiumIcon: 'heart' },
+  { free: 'Spray: “gg”', freeIcon: 'spray', premium: 'Cape: Sibling Edition', premiumIcon: 'cape' },
+  { free: 'Loading Tip Pack', freeIcon: 'bulb', premium: 'Developer Commentary (it’s me)', premiumIcon: 'mic' },
+  { free: 'Wooden Sword (decorative)', freeIcon: 'sword', premium: 'Season Pass Tax Refund: $0.00', premiumIcon: 'receipt' },
+  { free: 'Dirt Block, but blue', freeIcon: 'dirtblue', premium: 'Mystery Box (contains: hope)', premiumIcon: 'box' },
+  { free: 'Nothing (placeholder)', freeIcon: 'empty', premium: 'Priority Queue in Life', premiumIcon: 'ticket' },
+  { free: 'Title: Tried', freeIcon: 'medal', premium: '$50 Game Haven Gift Card', premiumIcon: 'giftcard' },
 ];
 
 export function questXp(done: QuestId[]): number {

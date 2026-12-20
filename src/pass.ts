@@ -1,5 +1,6 @@
 import { MAX_XP, QUESTS, TIER_COUNT, TIER_REWARDS, XP_PER_TIER, type Mode } from './game';
 import { state, subscribe, tier, xp } from './store';
+import { drawHero, icon } from './pass-art';
 import { h } from './ui';
 
 export interface PassActions {
@@ -9,9 +10,9 @@ export interface PassActions {
 }
 
 const modes: { id: Mode; label: string; blurb: string; icon: string }[] = [
-  { id: 'tycoon', label: 'Gift Card Tycoon', blurb: 'Click. Upgrade. Repeat.', icon: '💰' },
-  { id: 'fishing', label: 'Gone Fishin’', blurb: 'Reel in loot. And boots.', icon: '🎣' },
-  { id: 'bench', label: 'The Workbench', blurb: 'Craft the real recipe.', icon: '🔨' },
+  { id: 'tycoon', label: 'Gift Card Tycoon', blurb: 'Click. Upgrade. Repeat.', icon: 'coin' },
+  { id: 'fishing', label: 'Gone Fishin’', blurb: 'Reel in loot. And boots.', icon: 'rod' },
+  { id: 'bench', label: 'The Workbench', blurb: 'Craft the real recipe.', icon: 'bench' },
 ];
 
 export function mountPass(root: HTMLElement, actions: PassActions) {
@@ -37,7 +38,7 @@ export function mountPass(root: HTMLElement, actions: PassActions) {
         const done = quests.filter((q) => s.quests.includes(q.id)).length;
         return h('article', { class: 'mission panel' },
           h('div', { class: 'mission-head' },
-            h('span', { class: 'mission-icon', 'aria-hidden': 'true' }, mode.icon),
+            h('span', { class: 'mission-icon', 'aria-hidden': 'true' }, icon(mode.icon, 44)),
             h('div', {}, h('h2', {}, mode.label), h('p', {}, mode.blurb))),
           h('ul', { class: 'quests' }, ...quests.map((q) => h('li', { class: s.quests.includes(q.id) ? 'done' : '' },
             h('span', { class: 'check', 'aria-hidden': 'true' }, s.quests.includes(q.id) ? '✔' : '○'),
@@ -63,16 +64,19 @@ export function mountPass(root: HTMLElement, actions: PassActions) {
       return h('li', { class: `tier${reached ? ' reached' : ''}${final ? ' final' : ''}` },
         h('div', { class: 'tier-num' }, final ? 'TIER 10' : `TIER ${n}`),
         h('div', { class: `reward free${reached ? ' open' : ''}`, 'data-tip': 'Free track. It shows.' },
-          h('span', { class: 'reward-icon', 'aria-hidden': 'true' }, reward.freeIcon),
+          h('span', { class: 'reward-icon', 'aria-hidden': 'true' }, icon(reward.freeIcon, 40)),
           h('span', { class: 'reward-name' }, reward.free),
           h('span', { class: 'state' }, reached ? 'Claimed' : 'Locked')),
         h('div', { class: `reward premium${premiumOpen ? ' open' : ''}${premium ? '' : ' paywalled'}` },
-          h('span', { class: 'reward-icon', 'aria-hidden': 'true' }, reward.premiumIcon),
+          h('span', { class: 'reward-icon', 'aria-hidden': 'true' }, icon(reward.premiumIcon, final ? 64 : 40)),
           h('span', { class: 'reward-name' }, reward.premium),
           premiumCell()));
     });
 
+    const hero = h('canvas', { class: 'hero-art', 'aria-hidden': 'true' });
+    drawHero(hero);
     root.replaceChildren(
+      h('div', { class: 'hero' }, hero, h('span', { class: 'hero-label' }, '★ SEASON 1 ★')),
       bar,
       h('div', { class: 'track-wrap' },
         h('div', { class: 'track-labels', 'aria-hidden': 'true' }, h('span', {}, 'FREE'), h('span', { class: 'gold-text' }, '★ PREMIUM')),
