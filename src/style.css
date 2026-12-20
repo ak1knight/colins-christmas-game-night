@@ -173,19 +173,22 @@ dialog.modal-bsod { width: 100vw; max-width: none; height: 100vh; max-height: no
 .bsod .bsod-code, .bsod .bsod-small { font-size: 0.95rem; opacity: 0.85; }
 
 /* Fishing */
-.fish-scene { position: relative; height: 290px; border: 3px solid #0a2a40; border-radius: 8px; background: linear-gradient(#bfe6ff 0 35%, #2a8bcf 35% 100%); overflow: hidden; }
+.fish-scene { position: relative; width: 100%; max-width: 560px; margin-inline: auto; aspect-ratio: 192 / 112; border: 3px solid #0a2a40; border-radius: 8px; background: #123e70; overflow: hidden; }
+.scene-canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.sprite, .scene-canvas { image-rendering: pixelated; }
 .pond { position: absolute; inset: 0; }
-.bobber { position: absolute; left: 38%; top: 42%; width: 22px; height: 22px; border: 3px solid #fff; border-radius: 50%; background: var(--red); box-shadow: 0 3px 0 #0006; opacity: 0.35; }
-.pond[data-phase='wait'] .bobber { opacity: 1; animation: bob 1.4s ease-in-out infinite; }
-.pond[data-phase='bite'] .bobber, .pond[data-phase='reel'] .bobber { opacity: 1; animation: shake 0.18s linear infinite; }
-.pond[data-phase='bite']::after { content: '!'; position: absolute; left: calc(38% + 4px); top: 18%; color: var(--red); font: 900 54px var(--mono); text-shadow: 3px 3px 0 #000; }
+.bobber { position: absolute; width: 32px; height: 32px; margin: -22px 0 0 -16px; }
+.bobber .sprite { display: block; }
+.pond[data-phase='wait'] .bobber { animation: bob 1.4s ease-in-out infinite; }
+.pond[data-phase='bite'] .bobber, .pond[data-phase='reel'] .bobber { animation: shake 0.18s linear infinite; }
+.pond[data-phase='bite']::after { content: '!'; position: absolute; left: 40%; top: 14%; color: var(--red); font: 900 54px var(--mono); text-shadow: 3px 3px 0 #000; }
 @keyframes bob { 50% { transform: translateY(8px); } }
 @keyframes shake { 25% { transform: translate(3px, 4px); } 75% { transform: translate(-3px, 7px); } }
 .reel-stage { position: absolute; right: 18px; top: 14px; bottom: 14px; display: flex; gap: 8px; }
 .reel-bar { position: relative; width: 58px; border: 3px solid #0a2a40; border-radius: 6px; background: #0b3b5aaa; }
 .hook-zone { position: absolute; left: 0; right: 0; background: #7bd14766; border: 2px solid #7bd147; }
 .hook-zone.on { background: #7bd147aa; }
-.fish-icon { position: absolute; left: 50%; transform: translateX(-50%); font-size: 26px; line-height: 28px; }
+.fish-icon { position: absolute; left: 50%; width: 32px; height: 32px; transform: translateX(-50%); }
 .reel-meter { position: relative; width: 14px; border: 3px solid #0a2a40; border-radius: 4px; background: #0b3b5a; overflow: hidden; }
 .reel-fill { position: absolute; bottom: 0; left: 0; right: 0; background: var(--gold); }
 .died { position: absolute; inset: 0; display: grid; place-content: center; gap: 4px; background: #000a; text-align: center; animation: fade 1.5s ease-out forwards; }
@@ -196,8 +199,9 @@ dialog.modal-bsod { width: 100vw; max-width: none; height: 100vh; max-height: no
 .reel-btn { min-width: 220px; min-height: 56px; touch-action: none; user-select: none; }
 .catch-card { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; border: 2px solid var(--gold); border-radius: 6px; background: #ffcf4a14; }
 .catch-card small { display: block; color: var(--muted); }
-.catch-icon { font-size: 36px; }
+.catch-icon { flex: none; width: 56px; height: 56px; }
 .catch-log { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.catch-log li { display: flex; align-items: center; gap: 8px; }
 .catch-log em { color: var(--muted); font-style: normal; }
 .catch-log .empty, .inventory .empty { color: var(--muted); font-size: 14px; }
 
