@@ -173,6 +173,92 @@ const builders: Record<string, () => Buf> = {
     rect(buf, 4, 8, 6, 9, '#94a3b8'); rect(buf, 9, 11, 11, 13, '#566074');
     return outline(buf);
   },
+
+  planks: () => {
+    const buf = blank();
+    rect(buf, 1, 1, 14, 14, '#c9a36b');
+    rect(buf, 1, 5, 14, 5, '#8b5a2b'); rect(buf, 1, 10, 14, 10, '#8b5a2b');
+    for (const [x, y0, y1] of [[5, 1, 4], [10, 6, 9], [4, 11, 14], [11, 11, 14]]) rect(buf, x, y0, x, y1, '#a56d38');
+    for (const [x, y] of [[2, 3], [8, 2], [13, 8], [6, 8], [9, 13], [2, 13]]) put(buf, x, y, '#b48851');
+    return outline(buf);
+  },
+  cobble: () => {
+    const buf = blank();
+    rect(buf, 1, 1, 14, 14, '#8a93a6');
+    rect(buf, 1, 5, 8, 5, '#566074'); rect(buf, 8, 1, 8, 5, '#566074');
+    rect(buf, 5, 9, 14, 9, '#566074'); rect(buf, 5, 9, 5, 12, '#566074'); rect(buf, 11, 9, 11, 14, '#566074');
+    rect(buf, 1, 12, 5, 12, '#566074'); rect(buf, 11, 5, 14, 5, '#566074');
+    for (const [x, y] of [[2, 2], [10, 2], [3, 7], [12, 7], [7, 11], [13, 11], [2, 14]]) put(buf, x, y, '#b4bccb');
+    return outline(buf);
+  },
+  stick: () => {
+    const buf = blank();
+    for (let i = 0; i <= 10; i++) { put(buf, 3 + i, 13 - i, '#8b5a2b'); put(buf, 4 + i, 13 - i, '#a56d38'); }
+    put(buf, 7, 9, '#5a3a1a'); put(buf, 10, 6, '#5a3a1a');
+    return outline(buf);
+  },
+  pickaxe: () => {
+    const buf = blank();
+    for (let i = 0; i <= 9; i++) { put(buf, 3 + i, 14 - i, '#8b5a2b'); put(buf, 4 + i, 14 - i, '#a56d38'); }
+    mask(buf, 4, 1, ['..XXXXXX..', '.XX....XX.', 'XX......XX', 'X........X'], '#c8d0e0');
+    mask(buf, 5, 2, ['XX....XX', 'X......X'], '#8a93a6');
+    return outline(buf);
+  },
+  income: () => {
+    const buf = blank();
+    rect(buf, 3, 4, 14, 10, '#3f7a22');
+    rect(buf, 2, 6, 13, 12, '#7bd147');
+    rect(buf, 3, 7, 12, 11, '#62b834');
+    ellipse(buf, 7.5, 9, 2.4, 2.4, () => '#d8ffc2');
+    mask(buf, 7, 8, ['X.', '.X', 'X.'], '#3f7a22');
+    for (const [x, y] of [[0, 3], [15, 5], [1, 14], [14, 14]]) put(buf, x, y, '#ffd24a');
+    return outline(buf);
+  },
+  mouse: () => {
+    const buf = blank();
+    ellipse(buf, 8, 9, 4.6, 5.8, (_x, y) => (y < 8 ? '#b4bccb' : '#94a3b8'));
+    rect(buf, 4, 7, 12, 7, '#566074'); rect(buf, 8, 3, 8, 7, '#566074');
+    put(buf, 8, 5, '#7fe0ff');
+    rect(buf, 5, 14, 6, 14, '#e5484d'); rect(buf, 7, 14, 8, 14, '#7bd147'); rect(buf, 9, 14, 10, 14, '#4aa8ff');
+    rect(buf, 8, 0, 8, 2, '#566074');
+    return outline(buf);
+  },
+  brother: () => {
+    const buf = blank();
+    rect(buf, 4, 9, 11, 14, '#3a6fd1');
+    rect(buf, 7, 9, 8, 11, '#2a5fa8');
+    ellipse(buf, 8, 5.5, 3.4, 3.6, () => '#f1c9a0');
+    rect(buf, 5, 2, 10, 3, '#5a3a1a');
+    rect(buf, 4, 1, 11, 1, '#2b2b3a'); rect(buf, 3, 3, 4, 6, '#e5484d'); rect(buf, 11, 3, 12, 6, '#e5484d');
+    put(buf, 6, 6, DARK); put(buf, 10, 6, DARK);
+    return outline(buf);
+  },
+  mom: () => {
+    const buf = blank();
+    for (let y = 9; y <= 14; y++) rect(buf, 8 - (2 + (y - 9) * 0.6 | 0) - 1, y, 7 + (2 + (y - 9) * 0.6 | 0) + 1, y, '#ff9fb2');
+    ellipse(buf, 8, 5.5, 3.4, 3.6, () => '#f1c9a0');
+    rect(buf, 5, 2, 10, 3, '#8b5a2b'); put(buf, 4, 4, '#8b5a2b'); put(buf, 11, 4, '#8b5a2b');
+    ellipse(buf, 8, 1.4, 1.8, 1.4, () => '#8b5a2b');
+    put(buf, 6, 6, DARK); put(buf, 10, 6, DARK);
+    mask(buf, 7, 10, ['X.X', 'XXX', '.X.'], '#e5484d');
+    return outline(buf);
+  },
+  channel: () => {
+    const buf = blank();
+    rect(buf, 1, 3, 14, 12, '#e5484d');
+    rect(buf, 1, 12, 14, 12, '#a52f33');
+    for (let c = 0; c < 4; c++) rect(buf, 6 + c, 5 + c, 6 + c, 10 - c, '#ffffff');
+    return outline(buf);
+  },
+  sponsor: () => {
+    const buf = blank();
+    rect(buf, 6, 3, 9, 3, '#566074'); rect(buf, 6, 4, 6, 6, '#566074'); rect(buf, 9, 4, 9, 6, '#566074');
+    rect(buf, 2, 6, 13, 13, '#8b5a2b');
+    rect(buf, 2, 6, 13, 7, '#a56d38');
+    rect(buf, 2, 9, 13, 9, '#5a3a1a');
+    rect(buf, 7, 8, 8, 10, '#ffd24a');
+    return outline(buf);
+  },
 };
 
 function line2(buf: Buf, x0: number, y0: number, x1: number, y1: number, color: string) {
@@ -235,4 +321,49 @@ export function drawHero(canvas: HTMLCanvasElement) {
   present(70, 30, 14, 12, '#e5484d', '#ffd24a');
   present(88, 26, 16, 16, '#3a6fd1', '#ffffff');
   present(108, 32, 12, 10, '#3f9b3a', '#ffd24a');
+}
+
+export const CARD_W = 96;
+export const CARD_H = 60;
+
+/** The big clickable gift card. Text is layered on top in the DOM. */
+export function drawCard(canvas: HTMLCanvasElement) {
+  canvas.width = CARD_W;
+  canvas.height = CARD_H;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#1a1c2c'; ctx.fillRect(0, 0, CARD_W, CARD_H);
+  ctx.fillStyle = '#ffd24a'; ctx.fillRect(2, 2, CARD_W - 4, CARD_H - 4);
+  ['#d9473a', '#c9382d', '#b82f26', '#a3281f'].forEach((color, i) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(4, 4 + i * 13, CARD_W - 8, 13);
+  });
+  const rand = seeded(5);
+  ctx.fillStyle = '#ffffff22';
+  for (let i = 0; i < 26; i++) ctx.fillRect(4 + Math.floor(rand() * (CARD_W - 8)), 4 + Math.floor(rand() * (CARD_H - 8)), 1, 1);
+  // Ribbon and bow.
+  ctx.fillStyle = '#ffd24a'; ctx.fillRect(45, 4, 6, CARD_H - 8); ctx.fillRect(4, 26, CARD_W - 8, 6);
+  ctx.fillStyle = '#c9962a'; ctx.fillRect(45, 4, 1, CARD_H - 8); ctx.fillRect(4, 31, CARD_W - 8, 1);
+  for (const [x, y, w, h] of [[34, 15, 12, 9], [50, 15, 12, 9]]) {
+    ctx.fillStyle = '#1a1c2c'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+    ctx.fillStyle = '#ffd24a'; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = '#c9962a'; ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+  }
+  ctx.fillStyle = '#1a1c2c'; ctx.fillRect(43, 21, 10, 10);
+  ctx.fillStyle = '#ffd24a'; ctx.fillRect(44, 22, 8, 8);
+  // Notched corners.
+  ctx.clearRect(0, 0, 3, 3); ctx.clearRect(CARD_W - 3, 0, 3, 3); ctx.clearRect(0, CARD_H - 3, 3, 3); ctx.clearRect(CARD_W - 3, CARD_H - 3, 3, 3);
+}
+
+/** A pixel arrow cursor as a CSS `cursor` value (32px, hotspot at the tip). */
+export function cursorCss(): string {
+  const scale = 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 16 * scale;
+  const ctx = canvas.getContext('2d')!;
+  builders.cursor().forEach((row, y) => row.forEach((color, x) => {
+    if (!color) return;
+    ctx.fillStyle = color;
+    ctx.fillRect(x * scale, y * scale, scale, scale);
+  }));
+  return `url(${canvas.toDataURL()}) 6 4, auto`;
 }

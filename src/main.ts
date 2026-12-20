@@ -9,13 +9,14 @@ import { canUnseal, normalizeCode, unseal } from './seal';
 import { COOKIE, CREDITS, DLC_TEASE, LOADING_TIPS, NARRATOR, PASS_TITLE, PATCH_NOTES, SINCERE_NOTE, STUDIO } from './copy';
 import { TIER_COUNT, type Mode } from './game';
 import { toast } from './toast';
-import { icon } from './pass-art';
+import { cursorCss, icon } from './pass-art';
 import { h, openDialog, reducedMotion } from './ui';
 
 type View = 'pass' | Mode;
 
 const app = document.querySelector<HTMLElement>('#app')!;
 setMuted(state().muted);
+document.documentElement.style.setProperty('--cursor', cursorCss());
 
 // ---------- Shell ----------
 

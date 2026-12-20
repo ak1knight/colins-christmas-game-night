@@ -2,6 +2,7 @@ import { clickPower, perSecond, upgradeCost, UPGRADES, type UpgradeId } from './
 import { achieve, complete, state, update } from './store';
 import { sfx } from './audio';
 import { BSOD } from './copy';
+import { drawCard, icon } from './pass-art';
 import { h, money, openDialog, reducedMotion } from './ui';
 
 export function mountTycoon(root: HTMLElement) {
@@ -13,9 +14,11 @@ export function mountTycoon(root: HTMLElement) {
   const hint = h('p', { class: 'hint' }, 'Click the gift card. That is the whole game. We are not sorry.');
   const real = h('p', { class: 'fine-print', 'data-tip': 'Real value of the dollars you are making. Do the math.' }, 'Real-world value of these dollars: $0.00');
   const pop = h('div', { class: 'pops', 'aria-hidden': 'true' });
+  const art = h('canvas', { class: 'card-art', 'aria-hidden': 'true' });
+  drawCard(art);
   const card = h('button', { class: 'gift-card', 'aria-label': 'Click the gift card to make money', onClick: onClick },
+    art,
     h('span', { class: 'gc-top' }, 'GAME HAVEN'),
-    h('span', { class: 'gc-mid' }, '🎁'),
     h('span', { class: 'gc-bottom' }, '$ ? ? ?'));
   const list = h('ul', { class: 'upgrades' });
   const buttons = new Map<UpgradeId, { button: HTMLButtonElement; cost: HTMLElement; owned: HTMLElement }>();
@@ -24,7 +27,7 @@ export function mountTycoon(root: HTMLElement) {
     const cost = h('span', { class: 'up-cost' });
     const owned = h('span', { class: 'up-owned' });
     const button = h('button', { class: 'upgrade', onClick: () => buy(up.id), 'data-tip': up.blurb },
-      h('span', { class: 'up-main' }, h('strong', {}, up.name), h('small', {}, up.blurb)), owned, cost);
+      icon(up.id, 36), h('span', { class: 'up-main' }, h('strong', {}, up.name), h('small', {}, up.blurb)), owned, cost);
     buttons.set(up.id, { button, cost, owned });
     list.append(h('li', {}, button));
   }
