@@ -1,136 +1,312 @@
-import { canPlay, gameIds, games, recordWin, restoreProgress, type GameId, type Progress } from './game';
-import { mountMemory, mountCourier, mountStudy } from './challenges';
 import './style.css';
+import { mountPass } from './pass';
+import { mountTycoon } from './tycoon';
+import { mountFishing } from './fishing';
+import { mountBench } from './bench';
+import { achieve, complete, flush, resetEverything, state, subscribe, tier, update } from './store';
+import { setMuted, sfx } from './audio';
+import { canUnseal, normalizeCode, unseal } from './seal';
+import { COOKIE, CREDITS, DLC_TEASE, LOADING_TIPS, NARRATOR, PASS_TITLE, PATCH_NOTES, SINCERE_NOTE, STUDIO } from './copy';
+import { TIER_COUNT, type Mode } from './game';
+import { toast } from './toast';
+import { h, openDialog, reducedMotion } from './ui';
 
-const SAVE_KEY = 'colin-christmas-game-night-v2';
-const greeting = document.querySelector<HTMLElement>('#greeting')!;
-const table = document.querySelector<HTMLElement>('#table')!;
-const screen = document.querySelector<HTMLElement>('#game-screen')!;
-const status = document.querySelector<HTMLElement>('#status')!;
-const reward = document.querySelector<HTMLDialogElement>('#reward')!;
-const rewardTitle = document.querySelector<HTMLElement>('#reward-title')!;
-const rewardAction = document.querySelector<HTMLButtonElement>('#reward-action')!;
-const mountChallenge = { 1: mountMemory, 2: mountCourier, 3: mountStudy };
+type View = 'pass' | Mode;
 
-const illustrations = {
-  cards: '<div class="ill-card ill-card-back"></div><div class="ill-card ill-card-front"><span>✶</span></div>',
-  sleigh: '<div class="ill-snow">✧</div><div class="ill-parcel"></div><div class="ill-sleigh"></div>',
-  lock: '<div class="ill-lock"><span>✦</span></div>',
-};
+const app = document.querySelector<HTMLElement>('#app')!;
+setMuted(state().muted);
 
-let progress = load();
-let active: GameId | null = null;
-let dispose: (() => void) | undefined;
+// ---------- Shell ----------
 
-function load() {
-  try {
-    return restoreProgress(localStorage.getItem(SAVE_KEY));
-  } catch {
-    return restoreProgress(null);
-  }
+const countdown = h('span', { class: 'countdown' });
+const muteBtn = h('button', { class: 'btn small', onClick: toggleMute });
+const premiumBtn = h('button', { class: 'btn small gold', onClick: () => openPremium() });
+const narrator = h('p', { class: 'narrator', 'aria-hidden': 'true' });
+const main = h('main', { class: 'view', id: 'view' });
+
+app.append(
+  h('header', { class: 'topbar' },
+    h('div', { class: 'brand' },
+      h('span', { class: 'studio' }, STUDIO),
+      h('h1', {}, PASS_TITLE),
+      countdown),
+    h('div', { class: 'top-actions' }, premiumBtn, muteBtn)),
+  narrator,
+  main,
+  h('footer', { class: 'foot' },
+    h('span', {}, `© ${new Date().getFullYear()} ${STUDIO}. All wrongs reserved.`),
+    h('button', { class: 'linklike', 'data-tip': 'Starts the whole season over. Dramatic.', onClick: reset }, 'Reset progress')));
+
+function renderChrome() {
+  const s = state();
+  muteBtn.textContent = s.muted ? '🔇 Unmute' : '🔊 Mute (you coward)';
+  muteBtn.setAttribute('aria-pressed', String(s.muted));
+  premiumBtn.textContent = s.premium ? '★ Premium ✓' : '★ Get Premium  $9.99';
+  premiumBtn.disabled = Boolean(s.premium);
+}
+subscribe(renderChrome);
+renderChrome();
+
+function toggleMute() {
+  const muted = !state().muted;
+  update((s) => { s.muted = muted; });
+  setMuted(muted);
+  if (muted) achieve('mute');
+  else sfx('click');
 }
 
-function save(next: Progress) {
-  progress = next;
-  try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(progress));
-  } catch {
-    // Play continues for the current page when storage is disabled.
-  }
+function reset() {
+  openDialog((close) => [
+    h('h2', {}, 'Reset all progress?'),
+    h('p', {}, 'Every tier, item and achievement goes away. Your premium unlock goes too, so you will need the code again.'),
+    h('div', { class: 'dialog-actions' },
+      h('button', { class: 'btn', onClick: close }, 'Never mind'),
+      h('button', { class: 'btn danger', onClick: () => { resetEverything(); setMuted(false); close(); go('pass', true); } }, 'Reset everything')),
+  ]);
 }
 
-function announce(message: string) {
-  status.textContent = message;
+// ---------- Season countdown, narrator, idle ----------
+
+function updateCountdown() {
+  const end = new Date(new Date().getFullYear(), 11, 25).getTime();
+  const left = end - Date.now();
+  if (left <= 0) { countdown.textContent = 'Season over (still playable, out of pity)'; return; }
+  const days = Math.floor(left / 86400000);
+  const hours = Math.floor((left % 86400000) / 3600000);
+  countdown.textContent = `Season ends in ${days}d ${hours}h`;
 }
+updateCountdown();
+window.setInterval(updateCountdown, 60000);
 
-function renderTable(focusId?: GameId) {
-  dispose?.();
-  dispose = undefined;
-  active = null;
-  screen.hidden = true;
-  screen.replaceChildren();
-  greeting.hidden = false;
-  table.hidden = false;
-
-  table.innerHTML = `
-    <div class="table-header">
-      <span class="eyebrow">Choose a game</span>
-      <span class="gift-count">${progress.wins.length} of 3 gifts unlocked</span>
-    </div>
-    <div class="game-grid">
-      ${gameIds.map((id) => {
-        const game = games[id];
-        const won = progress.wins.includes(id);
-        const locked = !canPlay(id, progress.wins);
-        return `<article class="station station-${id}">
-          <div class="station-art ${game.art}" aria-hidden="true">${illustrations[game.art]}</div>
-          <div class="station-body">
-            <p class="eyebrow">${game.package}${won ? ' · Unlocked' : ''}</p>
-            <h2>${game.name}</h2>
-            <p class="station-copy">${locked ? 'Win the first two games to unlock the study.' : game.subtitle}</p>
-            <button class="primary station-action" data-game="${id}" ${locked ? 'disabled' : ''}>${locked ? 'Locked' : won ? 'Play again' : 'Play game'}<span class="sr-only"> — ${game.name}</span></button>
-          </div>
-        </article>`;
-      }).join('')}
-    </div>`;
-
-  const target = focusId && table.querySelector<HTMLButtonElement>(`[data-game="${focusId}"]:enabled`);
-  if (target) target.focus();
+let narratorIndex = 0;
+function nextNarration() {
+  narrator.textContent = NARRATOR[narratorIndex++ % NARRATOR.length];
 }
+nextNarration();
+window.setInterval(nextNarration, 14000);
 
-function enterGame(id: GameId) {
-  if (!canPlay(id, progress.wins) || progress.pending) return;
-  active = id;
-  table.hidden = true;
-  greeting.hidden = true;
-  screen.hidden = false;
-  screen.innerHTML = `
-    <header class="screen-header">
-      <button class="quiet" id="back-to-table">‹ Back to the table</button>
-      <span class="eyebrow">${games[id].package}</span>
-    </header>
-    <div class="challenge-body">
-      <h1 tabindex="-1">${games[id].name}</h1>
-      <div id="challenge"></div>
-    </div>`;
-  screen.querySelector('h1')!.focus();
-  screen.querySelector('#back-to-table')!.addEventListener('click', () => renderTable(id));
-  dispose = mountChallenge[id](screen.querySelector('#challenge')!, () => {
-    if (active !== id || progress.pending) return;
-    const wasOpen = canPlay(3, progress.wins);
-    save(recordWin(progress, id));
-    const studyUnlocked = !wasOpen && canPlay(3, progress.wins);
-    renderTable(studyUnlocked ? 3 : id);
-    showReward(id, studyUnlocked);
-  }, announce);
+let idleTimer: number | undefined;
+function bumpIdle() {
+  window.clearTimeout(idleTimer);
+  idleTimer = window.setTimeout(() => achieve('grass'), 120000);
 }
+['pointerdown', 'keydown'].forEach((name) => window.addEventListener(name, bumpIdle, { passive: true }));
+bumpIdle();
 
-function showReward(id: GameId, studyUnlocked = false) {
-  const game = games[id];
-  reward.dataset.final = String(id === 3);
-  reward.dataset.studyUnlocked = String(studyUnlocked);
-  reward.querySelector('#reward-kicker')!.textContent = game.name;
-  rewardTitle.textContent = `Open ${game.package}!`;
-  reward.querySelector('#reward-note')!.textContent = game.note;
-  rewardAction.textContent = studyUnlocked ? 'The study is unlocked' : 'Back to the table';
-  reward.showModal();
-  rewardTitle.focus();
-}
-
-table.addEventListener('click', (event) => {
-  const control = (event.target as HTMLElement).closest<HTMLButtonElement>('button[data-game]');
-  if (control) enterGame(Number(control.dataset.game) as GameId);
+// Tooltip hovering earns an achievement.
+let tipTimer: number | undefined;
+document.addEventListener('mouseover', (event) => {
+  const tip = (event.target as HTMLElement).closest?.('[data-tip]');
+  window.clearTimeout(tipTimer);
+  if (tip) tipTimer = window.setTimeout(() => achieve('tooltip'), 700);
 });
 
-reward.addEventListener('cancel', (event) => event.preventDefault());
-rewardAction.addEventListener('click', () => {
-  const id = progress.pending;
-  if (!id) return;
-  const unlockedStudy = reward.dataset.studyUnlocked === 'true';
-  save({ ...progress, pending: null });
-  reward.close();
-  renderTable(unlockedStudy ? 3 : id);
+const konami = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+let konamiAt = 0;
+window.addEventListener('keydown', (event) => {
+  konamiAt = event.key === konami[konamiAt] ? konamiAt + 1 : event.key === konami[0] ? 1 : 0;
+  if (konamiAt === konami.length) { konamiAt = 0; achieve('konami'); }
 });
 
-renderTable();
-if (progress.pending) showReward(progress.pending);
+// ---------- Routing and loading screens ----------
+
+let view: View = 'pass';
+let disposeView: (() => void) | undefined;
+let loadingTimer: number | undefined;
+
+function mount(next: View) {
+  disposeView?.();
+  view = next;
+  main.dataset.view = next;
+  main.replaceChildren();
+  const body = h('div', { class: 'view-body' });
+  if (next === 'pass') {
+    main.append(body);
+    disposeView = mountPass(body, { play: (mode) => go(mode), premium: () => openPremium(), claim: openReveal });
+    return;
+  }
+  const titles: Record<Mode, string> = { tycoon: 'Gift Card Tycoon', fishing: 'Gone Fishin’', bench: 'The Workbench' };
+  main.append(
+    h('div', { class: 'mode-head' },
+      h('button', { class: 'btn', onClick: () => go('pass') }, '‹ Back to the Pass'),
+      h('h2', {}, titles[next])),
+    body);
+  disposeView = next === 'tycoon' ? mountTycoon(body) : next === 'fishing' ? mountFishing(body) : mountBench(body, () => go('pass'));
+  main.querySelector<HTMLElement>('.mode-head h2')!.tabIndex = -1;
+}
+
+function go(next: View, instant = false) {
+  window.clearTimeout(loadingTimer);
+  document.querySelector('.loading')?.remove();
+  if (instant) { mount(next); return; }
+  const tip = LOADING_TIPS[Math.floor(Math.random() * LOADING_TIPS.length)];
+  const overlay = h('div', { class: 'loading', role: 'status' },
+    h('div', { class: 'spinner', 'aria-hidden': 'true' }),
+    h('strong', {}, 'Loading…'),
+    h('p', {}, tip));
+  const finish = () => {
+    window.clearTimeout(loadingTimer);
+    overlay.remove();
+    mount(next);
+    window.scrollTo(0, 0);
+    main.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+  };
+  overlay.addEventListener('click', finish);
+  document.body.append(overlay);
+  loadingTimer = window.setTimeout(finish, reducedMotion() ? 350 : 1100);
+}
+
+// ---------- Premium ----------
+
+async function applyCode(code: string): Promise<boolean> {
+  const gift = await unseal(code);
+  if (!gift) return false;
+  update((s) => { s.premium = normalizeCode(code); });
+  sfx('tier');
+  achieve('premium');
+  toast('tier', 'PREMIUM PASS UNLOCKED', 'Thank you for your purchase. Total: $0.00.');
+  return true;
+}
+
+function openPremium() {
+  if (state().premium) return;
+  const input = h('input', { id: 'code', type: 'text', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', placeholder: 'XXXX-XXXX-XXXX', 'aria-describedby': 'code-feedback' });
+  const feedback = h('p', { class: 'feedback', id: 'code-feedback', role: 'status' }, canUnseal ? '' : 'This page needs HTTPS or localhost to check codes. Open the link from the card.');
+  const submit = h('button', { class: 'btn gold', type: 'submit' }, 'Redeem');
+  openDialog((close) => [
+    h('h2', {}, '★ Premium Pass'),
+    h('p', {}, h('s', {}, '$9.99'), ' ', h('strong', {}, '$0.00'), ' with the code on your card.'),
+    h('p', { class: 'fine-print' }, 'Includes: all premium rewards. Excludes: refunds, dignity.'),
+    h('form', {
+      class: 'code-form',
+      onSubmit: async (event) => {
+        event.preventDefault();
+        submit.disabled = true;
+        feedback.textContent = 'Checking your code…';
+        if (await applyCode(input.value)) { close(); return; }
+        sfx('error');
+        feedback.textContent = 'That code did not work. Check the card for typos.';
+        submit.disabled = false;
+        input.select();
+      },
+    }, h('label', { for: 'code' }, 'Premium code'), input, submit),
+    feedback,
+    h('button', { class: 'btn', onClick: close }, 'Maybe later'),
+  ]);
+  input.focus();
+}
+
+// ---------- Reveal ----------
+
+async function openReveal() {
+  const s = state();
+  if (!s.premium || tier() < TIER_COUNT) return;
+  const gift = await unseal(s.premium);
+  if (!gift) { toast('info', 'Could not open the reward', 'Reload the page and try your code again.'); return; }
+  update((draft) => { draft.claimed = true; });
+  sfx('tier');
+  const copy = h('button', { class: 'btn', onClick: async () => {
+    try { await navigator.clipboard.writeText(gift); copy.textContent = 'Copied ✔'; } catch { copy.textContent = 'Select and copy it by hand'; }
+  } }, 'Copy code');
+  openDialog((close) => [
+    h('p', { class: 'eyebrow' }, 'Tier 10 · Premium reward'),
+    h('h2', {}, '🎁 $50 Game Haven Gift Card'),
+    h('p', {}, 'Rewards claimed. This one is real.'),
+    h('output', { class: 'gift-code', 'aria-label': 'Gift card code' }, gift),
+    h('div', { class: 'dialog-actions' }, copy),
+    h('p', { class: 'fine-print' }, 'Your code stays here. Come back to this page anytime and press “View your code”.'),
+    h('div', { class: 'dialog-actions' },
+      h('button', { class: 'btn primary', onClick: () => { close(); credits(); } }, 'Roll credits'),
+      h('button', { class: 'btn', onClick: close }, 'Close')),
+  ], { className: 'modal-reveal' });
+}
+
+function credits() {
+  const rolling = h('div', { class: 'credits-roll' },
+    h('h2', {}, PASS_TITLE),
+    ...CREDITS.map(([role, who]) => h('p', {}, h('small', {}, role), h('strong', {}, who))),
+    h('p', { class: 'dlc' }, DLC_TEASE));
+  const loot = h('button', { class: 'btn', onClick: () => {
+    loot.disabled = true;
+    loot.textContent = 'Just kidding. 😇 Nothing costs $0.99 here.';
+    sfx('craft');
+  } }, 'Open another loot box ($0.99)');
+  const secret = h('button', { class: 'linklike secret', 'aria-label': 'A message from the developer', onClick: () => { secret.replaceWith(note()); } }, '·');
+  openDialog((close) => [
+    h('div', { class: 'credits' }, rolling),
+    h('div', { class: 'dialog-actions credits-actions' }, loot, secret, h('button', { class: 'btn', onClick: close }, 'Skip credits')),
+  ], { className: 'modal-credits' });
+}
+
+function note() {
+  return h('div', { class: 'note' }, ...SINCERE_NOTE.map((line) => h('p', {}, line)));
+}
+
+// ---------- Startup ----------
+
+function showPatchNotes() {
+  if (state().seen.patch) { cookieBanner(); return; }
+  openDialog((close) => [
+    h('p', { class: 'eyebrow' }, `${STUDIO} presents`),
+    h('h2', {}, `${PASS_TITLE} · Patch 1.0.0`),
+    h('ul', { class: 'patch' }, ...PATCH_NOTES.map((line) => h('li', {}, line))),
+    h('button', { class: 'btn primary', onClick: close }, 'Okay, I “read” it'),
+  ], {
+    className: 'modal-patch',
+    dismissible: false,
+    onClose: () => {
+      update((s) => { s.seen.patch = true; });
+      complete('patch');
+      cookieBanner();
+    },
+  });
+}
+
+function cookieBanner() {
+  if (state().seen.cookies) return;
+  let step = 0;
+  const text = h('p', {}, COOKIE.body);
+  const reject = h('button', { class: 'btn', onClick: () => {
+    if (step < COOKIE.rejectSteps.length) {
+      text.textContent = COOKIE.rejectSteps[step++];
+      reject.textContent = step < COOKIE.rejectSteps.length ? 'Reject all (really)' : 'Okay';
+      sfx('click');
+      return;
+    }
+    done();
+    achieve('cookies');
+  } }, 'Reject all');
+  const banner = h('section', { class: 'cookies', 'aria-label': 'Cookie preferences' },
+    h('strong', {}, COOKIE.title), text,
+    h('div', { class: 'dialog-actions' }, reject, h('button', { class: 'btn primary', onClick: done }, 'Accept all')));
+  function done() {
+    update((s) => { s.seen.cookies = true; });
+    banner.remove();
+  }
+  document.body.append(banner);
+}
+
+// The QR code carries the unlock code in the #fragment so it never reaches a server log.
+async function readCodeFromLink() {
+  const match = /(?:^#|&)code=([^&]+)/.exec(location.hash);
+  if (!match) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  if (state().premium) return;
+  const code = decodeURIComponent(match[1]);
+  if (!(await applyCode(code))) toast('info', 'That QR code did not unlock Premium', 'Press “Get Premium” and type the code from the card.');
+}
+
+window.addEventListener('beforeunload', flush);
+mount('pass');
+showPatchNotes();
+void readCodeFromLink();
+
+if (import.meta.env.DEV) {
+  // Console helpers for testing: __pass.xp(400) completes quests until that XP is reached.
+  (window as unknown as Record<string, unknown>).__pass = {
+    unlock: (code: string) => applyCode(code),
+    finish: () => import('./game').then(({ QUESTS }) => QUESTS.forEach((q) => complete(q.id))),
+    reset: resetEverything,
+    view: () => view,
+  };
+}

@@ -1,9 +1,11 @@
 import {
-  AmbientLight, BoxGeometry, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DirectionalLight,
-  Group, Mesh, MeshStandardMaterial, OrthographicCamera, PointLight, Raycaster, Scene,
-  SphereGeometry, TorusGeometry, Vector2, Vector3, WebGLRenderer,
+  AmbientLight, BoxGeometry, CanvasTexture, CircleGeometry, Color, ConeGeometry, CylinderGeometry, DirectionalLight,
+  Group, Mesh, MeshStandardMaterial, PerspectiveCamera, PointLight, Raycaster, Scene,
+  PlaneGeometry, MeshBasicMaterial, Sprite, SpriteMaterial, SRGBColorSpace, SphereGeometry, TorusGeometry, Vector2, Vector3, WebGLRenderer,
 } from 'three';
 import { type ClueId } from './game';
+import { createModelLibrary } from './models';
+import { mountThreeUi, type ThreeUiLayer } from './ui-scene';
 
 const wood = 0x8f4b32;
 const darkWood = 0x512c25;
@@ -12,31 +14,53 @@ const red = 0xb64b50;
 const green = 0x32684f;
 const cream = 0xffe2a2;
 
+type StudyObject = ClueId | 'chest';
+
 export interface Room {
+  lightSlip: (clue: string) => void;
+  moveTrain: (distance: number, code: string) => void;
+  openChest: () => void;
   dispose: () => void;
   setProgress: (found: number, total: number) => void;
+  mountUi: (element: HTMLElement) => () => void;
 }
 
-export function mountRoom(host: HTMLElement, inspect: (id: ClueId) => void): Room {
+export function mountRoom(host: HTMLElement, inspect: (id: StudyObject) => void, coupled: [string, string]): Room {
   let renderer: WebGLRenderer;
   try {
     renderer = new WebGLRenderer({ antialias: true, alpha: true });
   } catch {
-    return { dispose: () => {}, setProgress: () => {} };
+    return { lightSlip() {}, moveTrain() {}, dispose: () => {}, setProgress: () => {}, openChest: () => {}, mountUi: () => () => {} };
   }
 
   const scene = new Scene();
-  const camera = new OrthographicCamera(-5, 5, 3.1, -3.1, 0.1, 60);
-  camera.position.set(8.4, 7.5, 12);
-  camera.lookAt(0, 1.3, 0);
+  const models = createModelLibrary();
+  const camera = new PerspectiveCamera(52, 1, 0.1, 60);
+  camera.position.set(0, 2.85, 5.9);
+  camera.lookAt(0, 1.6, -0.55);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.domElement.setAttribute('aria-hidden', 'true');
   host.append(renderer.domElement);
   host.classList.add('webgl');
+  const uiLayer: ThreeUiLayer = mountThreeUi(host);
+  const uiElements = new Map<HTMLElement, ReturnType<ThreeUiLayer['addElement']>>();
+  const panelBounds = () => {
+    const width = host.clientWidth;
+    const height = host.clientHeight;
+    const panelWidth = Math.min(450, Math.max(240, width - 24));
+    const panelHeight = Math.min(300, Math.max(185, Math.floor(height * 0.42)));
+    return { x: Math.max(12, width - panelWidth - 12), y: Math.max(12, height - panelHeight - 12), width: panelWidth, height: panelHeight };
+  };
+  const mountUi = (element: HTMLElement) => {
+    Object.assign(element.style, { boxSizing: 'border-box', maxHeight: '100%', overflow: 'auto' });
+    const object = uiLayer.addElement(element, panelBounds());
+    uiElements.set(element, object);
+    return () => uiElements.delete(element);
+  };
 
   const raycaster = new Raycaster();
   const pointer = new Vector2();
-  const roots = new Map<ClueId, Group>();
+  const roots = new Map<StudyObject, Group>();
   const materials = new Map<number, MeshStandardMaterial>();
   const mat = (color: number) => {
     let material = materials.get(color);
@@ -52,7 +76,7 @@ export function mountRoom(host: HTMLElement, inspect: (id: ClueId) => void): Roo
     target.add(mesh);
     return mesh;
   };
-  const group = (id: ClueId, x: number, y: number, z: number) => {
+  const group = (id: StudyObject, x: number, y: number, z: number) => {
     const object = new Group();
     object.position.set(x, y, z);
     roots.set(id, object);
@@ -68,14 +92,18 @@ export function mountRoom(host: HTMLElement, inspect: (id: ClueId) => void): Roo
   fill.position.set(-4, 3, -4);
   scene.add(fill);
 
-  box(scene, darkWood, [8.15, 0.24, 5.75], [0, -0.21, 0]);
-  for (let row = 0; row < 10; row++) {
-    box(scene, [0xbb8257, 0xa56f49, 0xb47b4e][row % 3], [8, 0.12, 0.55], [0, -0.05, row * 0.56 - 2.52]);
+  box(scene, darkWood, [13, 0.24, 13], [0, -0.21, 2]);
+  for (let row = 0; row < 19; row++) {
+    box(scene, [0xbb8257, 0xa56f49, 0xb47b4e][row % 3], [12.9, 0.12, 0.55], [0, -0.05, row * 0.56 - 2.52]);
   }
   box(scene, 0x355c52, [8.12, 3.7, 0.13], [0, 1.85, -2.8]);
-  box(scene, 0x40675a, [0.13, 3.7, 5.5], [-4, 1.85, -0.04]);
+  box(scene, 0x40675a, [0.13, 4.35, 9.3], [-4, 2.17, 1.82]);
+  box(scene, 0x334d46, [0.13, 4.35, 9.3], [4, 2.17, 1.82]);
+  box(scene, 0x47362e, [8.12, 0.15, 9.3], [0, 4.35, 1.82]);
+  box(scene, 0x355c52, [8.12, 0.65, 0.13], [0, 4.02, -2.8]);
+  box(scene, darkWood, [0.16, 0.16, 9.3], [3.91, 0.16, 1.82]);
   box(scene, darkWood, [8.12, 0.16, 0.18], [0, 0.16, -2.69]);
-  box(scene, darkWood, [0.16, 0.16, 5.5], [-3.91, 0.16, -0.04]);
+  box(scene, darkWood, [0.16, 0.16, 9.3], [-3.91, 0.16, 1.82]);
   box(scene, wood, [8.1, 0.14, 0.2], [0, 3.68, -2.7]);
 
   box(scene, darkWood, [2.22, 2.14, 0.13], [-1.57, 2.2, -2.65]);
@@ -106,9 +134,18 @@ export function mountRoom(host: HTMLElement, inspect: (id: ClueId) => void): Roo
     box(desk, darkWood, [0.23, 1.11, 0.23], [x, 0.57, z]);
   }
   box(desk, gold, [0.28, 0.055, 0.055], [0, 1.19, 0.62]);
-  box(desk, cream, [0.73, 0.045, 0.49], [-0.44, 1.54, 0.14]).rotation.y = -0.24;
-  const ink = box(desk, 0x6f3929, [0.48, 0.014, 0.027], [-0.43, 1.568, 0.13]);
-  ink.rotation.y = -0.24;
+  const paper = new Group();
+  desk.add(paper);
+  paper.position.set(-0.44, 1.54, 0.14);
+  paper.rotation.y = -0.24;
+  box(paper, cream, [0.73, 0.045, 0.49], [0, 0, 0]);
+  const paperFace = new MeshBasicMaterial({ color: cream });
+  const writing = new Mesh(new PlaneGeometry(0.70, 0.46), paperFace);
+  writing.position.y = 0.024;
+  writing.rotation.x = -Math.PI / 2;
+  paper.add(writing);
+  const fold = box(paper, gold, [0.14, 0.035, 0.16], [0.27, 0.03, 0.15]);
+  fold.rotation.z = -0.2;
 
   const candle = group('candle', 1.57, 1.54, -1.28);
   const holder = new Mesh(new CylinderGeometry(0.24, 0.27, 0.085, 20), mat(gold));
@@ -141,13 +178,25 @@ export function mountRoom(host: HTMLElement, inspect: (id: ClueId) => void): Roo
     tree.add(bulb);
   });
   box(tree, gold, [0.22, 0.22, 0.22], [0, 2.88, 0]).rotation.z = Math.PI / 4;
-  box(tree, cream, [0.18, 0.23, 0.03], [-0.36, 1.26, 0.58]).rotation.z = -0.27;
+  void models.place(tree, 'holiday-kit/tree-decorated', [2.1, 2.95, 2.1], () => render(), { replace: true });
+  box(tree, cream, [0.18, 0.23, 0.03], [-0.25, 1.26, 0.44]).rotation.z = -0.27;
 
+  const lamps: Sprite[] = [];
+  const digits: CanvasTexture[] = [];
+  for (const z of [1.14, 1.52]) box(scene, darkWood, [4.36, 0.035, 0.055], [-0.08, 0.075, z]);
+  for (let x = -2.15; x < 2.1; x += 0.29) box(scene, wood, [0.07, 0.035, 0.52], [x, 0.057, 1.33]);
+  for (let i = 0; i < 3; i++) {
+    const lamp = new Sprite(new SpriteMaterial({ color: 0x615749 }));
+    lamp.position.set(-1.5 + (i + 1) * 0.94, 0.55, 0.80);
+    lamp.scale.set(0.31, 0.35, 1);
+    box(scene, gold, [0.05, 0.44, 0.05], [lamp.position.x, 0.24, 0.8]);
+    lamps.push(lamp);
+    scene.add(lamp);
+  }
   const train = group('train', -1.5, 0.04, 1.33);
   train.rotation.y = -0.24;
   box(train, darkWood, [1.62, 0.08, 0.61], [0, 0.08, 0]);
   box(train, red, [0.63, 0.46, 0.52], [-0.4, 0.41, 0]);
-  box(train, gold, [0.18, 0.16, 0.03], [-0.45, 0.45, 0.27]);
   box(train, darkWood, [0.7, 0.08, 0.63], [-0.4, 0.68, 0]);
   const boiler = new Mesh(new CylinderGeometry(0.2, 0.2, 0.85, 14), mat(green));
   boiler.position.set(0.24, 0.35, 0);
@@ -163,18 +212,49 @@ export function mountRoom(host: HTMLElement, inspect: (id: ClueId) => void): Roo
     train.add(wheel);
   }
 
-  const chest = new Group();
-  chest.position.set(-3, 0, -1.7);
-  scene.add(chest);
+  void models.place(train, 'holiday-kit/train-locomotive', [1.69, 0.96, 0.76], () => render(), { replace: true });
+  box(train, gold, [0.18, 0.16, 0.03], [-0.30, 0.45, 0.31]);
+
+  const tagCanvas = document.createElement('canvas');
+  tagCanvas.width = 512;
+  tagCanvas.height = 100;
+  const tagInk = tagCanvas.getContext('2d')!;
+  tagInk.fillStyle = '#e8c588';
+  tagInk.fillRect(0, 8, 206, 84);
+  tagInk.fillRect(306, 8, 206, 84);
+  tagInk.fillStyle = '#402316';
+  tagInk.font = 'bold 42px Georgia';
+  tagInk.textAlign = 'center';
+  tagInk.fillText(coupled[0], 103, 65);
+  tagInk.fillText(coupled[1], 409, 65);
+  tagInk.fillStyle = '#ffda79';
+  tagInk.fillText('→', 256, 65);
+  const tagMap = new CanvasTexture(tagCanvas);
+  tagMap.colorSpace = SRGBColorSpace;
+  const tag = new Sprite(new SpriteMaterial({ map: tagMap }));
+  tag.position.set(0, 0.55, 0.44);
+  tag.scale.set(1.22, 0.24, 1);
+  train.add(tag);
+
+  const chest = group('chest', -2.95, 0, -0.25);
   box(chest, darkWood, [1.1, 0.62, 0.74], [0, 0.34, 0]);
-  box(chest, wood, [1.14, 0.2, 0.78], [0, 0.74, 0]);
+  const lid = new Group();
+  lid.position.set(0, 0.65, -0.38);
+  chest.add(lid);
+  box(lid, wood, [1.14, 0.2, 0.78], [0, 0.09, 0.38]);
   box(chest, gold, [1.16, 0.07, 0.08], [0, 0.52, 0.38]);
-  box(chest, gold, [0.08, 0.7, 0.8], [-0.4, 0.4, 0]);
-  box(chest, gold, [0.08, 0.7, 0.8], [0.4, 0.4, 0]);
+  box(chest, gold, [0.08, 0.55, 0.74], [-0.4, 0.4, 0]);
+  box(chest, gold, [0.08, 0.55, 0.74], [0.4, 0.4, 0]);
   const lockMat = new MeshStandardMaterial({ color: gold, emissive: 0xff5a3c, emissiveIntensity: 0.1 });
   const padlock = new Mesh(new BoxGeometry(0.2, 0.22, 0.08), lockMat);
   padlock.position.set(0, 0.55, 0.42);
   chest.add(padlock);
+  for (const [index, lamp] of lamps.entries()) {
+    const dial = new Sprite(lamp.material);
+    dial.scale.set(0.18, 0.21, 1);
+    dial.position.set((index - 1) * 0.2, 0.37, 0.48);
+    chest.add(dial);
+  }
   const chestLight = new PointLight(0xffd27a, 0, 2.6, 2);
   chestLight.position.set(0, 1.1, 0.5);
   chest.add(chestLight);
@@ -192,7 +272,36 @@ export function mountRoom(host: HTMLElement, inspect: (id: ClueId) => void): Roo
   selector.rotation.x = -Math.PI / 2;
   selector.visible = false;
   scene.add(selector);
-  const render = () => renderer.render(scene, camera);
+  const anchors = {
+    desk: new Vector3(0.18, 1.52, -0.75),
+    tree: new Vector3(2.66, 1.6, 0.95),
+    train: new Vector3(-1.5, 0.87, 1.72),
+    candle: new Vector3(1.62, 2.31, -1.12),
+    chest: new Vector3(-2.95, 0.83, 0.25),
+  };
+  const hotspots = Array.from(host.querySelectorAll<HTMLElement>('[data-object]'));
+  const hotspotUi = new Map<HTMLElement, ReturnType<ThreeUiLayer['addElement']>>();
+  function positionHotspot(button: HTMLElement) {
+    const point = anchors[button.dataset.object as StudyObject].clone().project(camera);
+    const rect = button.getBoundingClientRect();
+    const buttonWidth = Math.max(104, Math.ceil(rect.width));
+    const buttonHeight = Math.max(39, Math.ceil(rect.height));
+    const bounds = {
+      x: (point.x + 1) * host.clientWidth / 2 - buttonWidth / 2,
+      y: (1 - point.y) * host.clientHeight / 2 - buttonHeight / 2,
+      width: buttonWidth,
+      height: buttonHeight,
+    };
+    button.style.left = '0';
+    button.style.top = '0';
+    const object = hotspotUi.get(button);
+    if (object) uiLayer.setBounds(object, bounds);
+    else hotspotUi.set(button, uiLayer.addElement(button, bounds));
+  }
+  let contextLost = false;
+  const render = () => {
+    if (!contextLost) renderer.render(scene, camera);
+  };
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   let frame = 0;
   let glow = 0;
@@ -214,21 +323,20 @@ export function mountRoom(host: HTMLElement, inspect: (id: ClueId) => void): Roo
   }
   const startMotion = () => {
     cancelAnimationFrame(frame);
-    if (!reduced.matches) frame = requestAnimationFrame(animate);
+    if (!reduced.matches && !contextLost) frame = requestAnimationFrame(animate);
   };
 
   function size() {
     const { clientWidth: width, clientHeight: height } = host;
     if (!height || !width) return;
-    const aspect = width / height;
-    const vertical = Math.max(3.1, 4.9 / aspect);
-    camera.left = -vertical * aspect;
-    camera.right = vertical * aspect;
-    camera.top = vertical;
-    camera.bottom = -vertical;
+    camera.aspect = width / height;
+    camera.setViewOffset(width, height, 0, height * 0.09, width, height);
+    camera.fov = Math.max(48, 2 * Math.atan(0.80 / camera.aspect) * 180 / Math.PI);
     camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
     renderer.setSize(width, height);
-    renderer.setClearColor(new Color(0x251b20), 0);
+    renderer.setClearColor(new Color(0x172022), 1);
+    for (const button of hotspots) positionHotspot(button);
     render();
   }
 
@@ -265,10 +373,12 @@ export function mountRoom(host: HTMLElement, inspect: (id: ClueId) => void): Roo
   };
   const onLoss = (event: Event) => {
     event.preventDefault();
+    contextLost = true;
     host.classList.remove('webgl');
     cancelAnimationFrame(frame);
   };
   const onRestore = () => {
+    contextLost = false;
     host.classList.add('webgl');
     size();
     startMotion();
@@ -280,6 +390,8 @@ export function mountRoom(host: HTMLElement, inspect: (id: ClueId) => void): Roo
   canvas.addEventListener('webglcontextrestored', onRestore);
   const observer = new ResizeObserver(size);
   observer.observe(host);
+  const uiObserver = new ResizeObserver(() => uiElements.forEach((object) => uiLayer.setBounds(object, panelBounds())));
+  uiObserver.observe(host);
   reduced.addEventListener('change', startMotion);
   size();
   startMotion();
@@ -300,6 +412,13 @@ export function mountRoom(host: HTMLElement, inspect: (id: ClueId) => void): Roo
     canvas.removeEventListener('pointerup', onInspect);
     canvas.removeEventListener('webglcontextlost', onLoss);
     canvas.removeEventListener('webglcontextrestored', onRestore);
+    paperFace.map?.dispose();
+    paperFace.dispose();
+    tagMap.dispose();
+    tag.material.dispose();
+    lamps.forEach(lamp => lamp.material.dispose());
+    digits.forEach(texture => texture.dispose());
+    models.dispose();
     scene.traverse((object) => {
       if (object instanceof Mesh) object.geometry.dispose();
     });
@@ -311,5 +430,67 @@ export function mountRoom(host: HTMLElement, inspect: (id: ClueId) => void): Roo
     renderer.forceContextLoss();
     canvas.remove();
   };
-  return { dispose, setProgress };
+  const openChest = () => {
+    lid.rotation.x = -Math.PI / 2.7;
+    padlock.visible = false;
+    glow = 5;
+    chestLight.intensity = glow;
+    render();
+  };
+  function lightSlip(clue: string) {
+    paper.position.set(0.42, 1.91, 0.15);
+    paper.rotation.set(0.78, -0.24, 0);
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 320;
+    const ink = canvas.getContext('2d')!;
+    ink.fillStyle = '#ffdfa5';
+    ink.fillRect(0, 0, 512, 320);
+    ink.fillStyle = '#673924';
+    ink.font = '34px Georgia';
+    let line = '', y = 64;
+    for (const word of clue.split(' ')) {
+      if (ink.measureText(line + word).width > 450) {
+        ink.fillText(line, 28, y);
+        y += 47;
+        line = '';
+      }
+      line += word + ' ';
+    }
+    ink.fillText(line, 28, y);
+    paperFace.map = new CanvasTexture(canvas);
+    paperFace.map.colorSpace = SRGBColorSpace;
+    paperFace.needsUpdate = true;
+    render();
+  }
+
+  function moveTrain(distance: number, code: string) {
+    train.position.x = -1.5 + distance * 0.94;
+    for (let i = digits.length; i < Math.floor(distance); i++) {
+      const canvas = document.createElement('canvas');
+      canvas.width = canvas.height = 64;
+      const ink = canvas.getContext('2d')!;
+      ink.fillStyle = '#ffce72';
+      ink.fillRect(0, 0, 64, 64);
+      ink.fillStyle = '#402316';
+      ink.font = 'bold 52px Georgia';
+      ink.textAlign = 'center';
+      ink.fillText(code[i], 32, 51);
+      const texture = new CanvasTexture(canvas);
+      texture.colorSpace = SRGBColorSpace;
+      digits.push(texture);
+      lamps[i].material.map = texture;
+      lamps[i].material.color.set(0xffffff);
+      lamps[i].material.needsUpdate = true;
+    }
+    anchors.train.x = train.position.x;
+    const label = hotspots.find(button => button.dataset.object === 'train')!;
+    positionHotspot(label);
+    render();
+  }
+
+  return {
+    dispose() { observer.disconnect(); uiObserver.disconnect(); uiLayer.dispose(); dispose(); },
+    setProgress, openChest, moveTrain, lightSlip, mountUi,
+  };
 }

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Three Christmas games and three gifts to unwrap, just for Colin.">
+    <meta name="theme-color" content="#251711">
+    <title>Colin’s Christmas Game Night</title>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="greeting" id="greeting">
+        <p class="eyebrow"><span aria-hidden="true">✦</span> Christmas Game Night <span aria-hidden="true">✦</span></p>
+        <h1>Merry Christmas, <em>Colin!</em></h1>
+        <p>Win a game, unwrap a gift.</p>
+      </header>
+
+      <section class="table" id="table" aria-label="Choose a Christmas game"></section>
+      <section class="game-screen panel" id="game-screen" hidden></section>
+      <p class="sr-only" id="status" role="status" aria-live="polite" aria-atomic="true"></p>
+      <noscript><p>Turn on JavaScript to play Colin’s Christmas card.</p></noscript>
+    </main>
+
+    <dialog id="reward" aria-labelledby="reward-title" aria-describedby="reward-note">
+      <div class="reward-card">
+        <p class="eyebrow" id="reward-kicker"></p>
+        <span class="reward-icon" aria-hidden="true">✦</span>
+        <h2 id="reward-title" tabindex="-1"></h2>
+        <p id="reward-note"></p>
+        <button class="primary" id="reward-action">Back to the table</button>
+      </div>
+    </dialog>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
