@@ -2,6 +2,7 @@ import { CATCHES, rollCatch, type CatchId } from './game';
 import { achieve, complete, state, update } from './store';
 import { sfx } from './audio';
 import { SPONSOR } from './copy';
+import { BOBBER, drawScene, sprite } from './art';
 import { h, openDialog, reducedMotion } from './ui';
 
 type Phase = 'idle' | 'wait' | 'bite' | 'reel' | 'result';
@@ -26,11 +27,13 @@ export function mountFishing(root: HTMLElement) {
   let lastTime = 0;
 
   const message = h('p', { class: 'fish-message', role: 'status' }, 'Cast your line. Patience is a resource, and also a joke.');
-  const bobber = h('div', { class: 'bobber', 'aria-hidden': 'true' });
-  const pond = h('div', { class: 'pond' }, bobber);
+  const bobber = h('div', { class: 'bobber', 'aria-hidden': 'true', style: `left:${BOBBER.x * 100}%;top:${BOBBER.y * 100}%` }, sprite('bobber', 32));
+  const scene = h('canvas', { class: 'scene-canvas', 'aria-hidden': 'true' });
+  drawScene(scene);
+  const pond = h('div', { class: 'pond' }, scene, bobber);
   const result = h('div', { class: 'catch-card', hidden: true });
   const hookEl = h('div', { class: 'hook-zone' });
-  const fishEl = h('div', { class: 'fish-icon', 'aria-hidden': 'true' }, '🐟');
+  const fishEl = h('div', { class: 'fish-icon', 'aria-hidden': 'true' }, sprite('cod', 32));
   const bar = h('div', { class: 'reel-bar', 'aria-hidden': 'true' }, hookEl, fishEl);
   const meter = h('div', { class: 'reel-meter', 'aria-hidden': 'true' }, h('div', { class: 'reel-fill' }));
   const reelBtn = h('button', { class: 'btn primary reel-btn', hidden: true }, 'Hold to reel (Space)');
@@ -50,7 +53,7 @@ export function mountFishing(root: HTMLElement) {
   function renderLog() {
     const caught = state().fishing.caught;
     const ids = Object.keys(caught) as CatchId[];
-    log.replaceChildren(...(ids.length ? ids.map((id) => h('li', {}, h('span', { 'aria-hidden': 'true' }, CATCHES[id].icon), ` ${CATCHES[id].name} `, h('em', {}, `x${caught[id]}`)))
+    log.replaceChildren(...(ids.length ? ids.map((id) => h('li', {}, sprite(id, 28), ` ${CATCHES[id].name} `, h('em', {}, `x${caught[id]}`)))
       : [h('li', { class: 'empty' }, 'Nothing caught yet. The pond is judging you.')]));
   }
 
@@ -98,7 +101,7 @@ export function mountFishing(root: HTMLElement) {
     goalTimer = 0;
     progress = 0.35;
     lastTime = performance.now();
-    fishEl.textContent = CATCHES[target].icon;
+    fishEl.replaceChildren(sprite(target, 32));
     frame = requestAnimationFrame(loop);
   }
 
@@ -127,7 +130,7 @@ export function mountFishing(root: HTMLElement) {
     hookEl.style.bottom = `${hookPos * 100}%`;
     hookEl.style.height = `${size * 100}%`;
     hookEl.classList.toggle('on', inside);
-    fishEl.style.bottom = `calc(${fishPos * 100}% - 14px)`;
+    fishEl.style.bottom = `calc(${fishPos * 100}% - 16px)`;
     (meter.firstElementChild as HTMLElement).style.height = `${Math.max(0, Math.min(1, progress)) * 100}%`;
 
     if (progress >= 1) return land();
@@ -144,7 +147,7 @@ export function mountFishing(root: HTMLElement) {
     });
     misses = 0;
     result.replaceChildren(
-      h('span', { class: 'catch-icon', 'aria-hidden': 'true' }, info.icon),
+      sprite(target, 56, 'sprite catch-icon'),
       h('div', {}, h('strong', {}, `You caught: ${info.name}`), h('small', {}, info.line)));
     message.textContent = `You caught: ${info.name}. ${info.line}`;
     setPhase('result');
