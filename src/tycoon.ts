@@ -20,6 +20,11 @@ export function mountTycoon(root: HTMLElement) {
     art,
     h('span', { class: 'gc-top' }, 'GAME HAVEN'),
     h('span', { class: 'gc-bottom' }, '$ ? ? ?'));
+  const barDollars = h('strong');
+  const barRates = h('span');
+  const bar = h('div', { class: 'balance-bar', 'aria-hidden': 'true' }, barDollars, barRates);
+  // Show the compact bar only once the big balance has scrolled out of view.
+  const watcher = new IntersectionObserver((entries) => bar.classList.toggle('show', !entries[entries.length - 1].isIntersecting));
   const list = h('ul', { class: 'upgrades' });
   const buttons = new Map<UpgradeId, { button: HTMLButtonElement; cost: HTMLElement; owned: HTMLElement }>();
 
@@ -91,6 +96,8 @@ export function mountTycoon(root: HTMLElement) {
     const s = state();
     dollars.textContent = money(s.dollars);
     rates.textContent = `${clickPower(s.owned)} per click · ${perSecond(s.owned)} per second`;
+    barDollars.textContent = money(s.dollars);
+    barRates.textContent = `${clickPower(s.owned)}/click · ${perSecond(s.owned)}/s`;
     for (const up of UPGRADES) {
       const refs = buttons.get(up.id)!;
       const cost = upgradeCost(up.id, s.owned[up.id] ?? 0);
@@ -114,6 +121,7 @@ export function mountTycoon(root: HTMLElement) {
   }, 100);
 
   root.replaceChildren(
+    bar,
     h('section', { class: 'panel tycoon-main' },
       h('p', { class: 'eyebrow' }, 'Current balance'),
       dollars, rates,
@@ -122,7 +130,8 @@ export function mountTycoon(root: HTMLElement) {
     h('section', { class: 'panel tycoon-shop' },
       h('h2', {}, 'Upgrades'),
       list));
+  watcher.observe(dollars);
   refresh();
   check();
-  return () => { window.clearInterval(timer); };
+  return () => { window.clearInterval(timer); watcher.disconnect(); };
 }

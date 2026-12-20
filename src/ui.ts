@@ -19,6 +19,18 @@ export function money(value: number): string {
   return `$${Math.floor(value).toLocaleString('en-US')}`;
 }
 
+/** Re-renders `root` without dropping keyboard focus: elements opt in with a `data-key`. */
+export function withFocus(root: HTMLElement, render: () => void) {
+  const active = document.activeElement as HTMLElement | null;
+  const key = active && root.contains(active) ? active.dataset.key : undefined;
+  render();
+  if (key) focusKey(root, key);
+}
+
+export function focusKey(root: ParentNode, key: string) {
+  root.querySelector<HTMLElement>(`[data-key="${key}"]`)?.focus({ preventScroll: true });
+}
+
 export function reducedMotion(): boolean {
   return matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
@@ -36,5 +48,6 @@ export function openDialog(build: (close: () => void) => Node[] | Node, options:
   });
   document.body.append(dialog);
   dialog.showModal();
+  dialog.scrollTop = 0; // focusing a button at the bottom of a long dialog scrolls past its title
   return close;
 }

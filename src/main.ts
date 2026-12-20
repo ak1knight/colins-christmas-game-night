@@ -8,7 +8,7 @@ import { setMuted, sfx } from './audio';
 import { canUnseal, normalizeCode, unseal } from './seal';
 import { COOKIE, CREDITS, DLC_TEASE, END_CARD, LOADING_TIPS, NARRATOR, PASS_TITLE, PATCH_NOTES, REDEEM_NOTE, REVEAL_NOTE, SINCERE_NOTE, STUDIO } from './copy';
 import { bindPromptTriggers, consoleBanner, mountTokens, thinking, typeInto } from './ai';
-import { TIER_COUNT, type Mode } from './game';
+import { QUESTS, TIER_COUNT, type Mode } from './game';
 import { toast } from './toast';
 import { cursorCss, icon } from './pass-art';
 import { h, openDialog, reducedMotion } from './ui';
@@ -36,8 +36,8 @@ app.append(
     h('div', { class: 'brand' },
       studioName,
       h('h1', {}, PASS_TITLE),
-      countdown),
-    h('div', { class: 'top-actions' }, mountTokens(), premiumBtn, muteBtn)),
+      h('div', { class: 'meta-row' }, countdown, mountTokens())),
+    h('div', { class: 'top-actions' }, premiumBtn, muteBtn)),
   narrator,
   main,
   h('footer', { class: 'foot' },
@@ -46,7 +46,9 @@ app.append(
 
 function renderChrome() {
   const s = state();
-  muteBtn.textContent = s.muted ? '🔇 Unmute' : '🔊 Mute (you coward)';
+  // The long label is dropped on phones (see .wide), leaving the icon.
+  muteBtn.replaceChildren(s.muted ? '🔇' : '🔊', h('span', { class: 'wide' }, s.muted ? ' Unmute' : ' Mute (you coward)'));
+  muteBtn.setAttribute('aria-label', s.muted ? 'Unmute' : 'Mute (you coward)');
   muteBtn.setAttribute('aria-pressed', String(s.muted));
   premiumBtn.textContent = s.premium ? '★ Premium ✓' : '★ Get Premium  $9.99';
   premiumBtn.disabled = Boolean(s.premium);
@@ -68,15 +70,17 @@ function reset() {
     h('p', {}, 'I apologize for the confusion, but this will erase every tier, item and achievement, including your premium unlock. You will need the code again.'),
     h('div', { class: 'dialog-actions' },
       h('button', { class: 'btn', onClick: close }, 'Never mind'),
-      h('button', { class: 'btn danger', onClick: () => { resetEverything(); setMuted(false); close(); go('pass', true); toast('info', 'I’ve reset your progress.', 'Is there anything else I can help you with?'); } }, 'Reset everything')),
+      h('button', { class: 'btn danger', onClick: () => { resetEverything(); setMuted(false); update((s) => { s.seen.patch = true; s.seen.cookies = true; }); complete('patch'); close(); go('pass', true); toast('info', 'I’ve reset your progress.', 'Is there anything else I can help you with?'); } }, 'Reset everything')),
   ]);
 }
 
 // ---------- Season countdown, narrator, idle ----------
 
+// The season ends when Christmas Day does (local time), and stays ended rather than rolling over to next year.
+const SEASON_END = new Date(2026, 11, 26).getTime();
+
 function updateCountdown() {
-  const end = new Date(new Date().getFullYear(), 11, 25).getTime();
-  const left = end - Date.now();
+  const left = SEASON_END - Date.now();
   if (left <= 0) { countdown.textContent = 'Season over (still playable, out of pity)'; return; }
   const days = Math.floor(left / 86400000);
   const hours = Math.floor((left % 86400000) / 3600000);
@@ -119,6 +123,7 @@ window.addEventListener('keydown', (event) => {
 // ---------- Routing and loading screens ----------
 
 let view: View = 'pass';
+let lastMode: Mode | undefined;
 let disposeView: (() => void) | undefined;
 let loadingTimer: number | undefined;
 
@@ -133,13 +138,23 @@ function mount(next: View) {
     disposeView = mountPass(body, { play: (mode) => go(mode), premium: () => openPremium(), claim: openReveal });
     return;
   }
+  lastMode = next;
   const titles: Record<Mode, string> = { tycoon: 'Gift Card Tycoon', fishing: 'Gone Fishin’', bench: 'The Workbench' };
+  const nextQuest = h('p', { class: 'next-quest' });
+  const showNextQuest = () => {
+    const quest = QUESTS.find((q) => q.mode === next && !state().quests.includes(q.id));
+    nextQuest.textContent = quest ? `Next quest: ${quest.title} (+${quest.xp} XP)` : 'Every quest here is done. Go touch grass.';
+  };
+  showNextQuest();
+  const stopNextQuest = subscribe(showNextQuest);
   main.append(
     h('div', { class: 'mode-head' },
       h('button', { class: 'btn', onClick: () => go('pass') }, '‹ Back to the Pass'),
       h('h2', {}, titles[next])),
+    nextQuest,
     body);
-  disposeView = next === 'tycoon' ? mountTycoon(body) : next === 'fishing' ? mountFishing(body) : mountBench(body, () => go('pass'));
+  const stopGame = next === 'tycoon' ? mountTycoon(body) : next === 'fishing' ? mountFishing(body) : mountBench(body, () => go('pass'));
+  disposeView = () => { stopNextQuest(); stopGame(); };
   main.querySelector<HTMLElement>('.mode-head h2')!.tabIndex = -1;
 }
 
@@ -151,17 +166,20 @@ function go(next: View, instant = false) {
   const overlay = h('div', { class: 'loading', role: 'status' },
     h('div', { class: 'spinner', 'aria-hidden': 'true' }),
     h('strong', {}, 'Loading…'),
-    h('p', {}, tip));
+    h('p', {}, tip),
+    h('small', { class: 'fine-print' }, 'Tap anywhere to skip'));
   const finish = () => {
     window.clearTimeout(loadingTimer);
     overlay.remove();
     mount(next);
     window.scrollTo(0, 0);
-    main.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+    // Coming back from a game, put keyboard focus on that game's Play button.
+    const back = next === 'pass' && lastMode ? main.querySelector<HTMLElement>(`[data-key="play-${lastMode}"]`) : null;
+    (back ?? main.querySelector<HTMLElement>('h2'))?.focus({ preventScroll: true });
   };
   overlay.addEventListener('click', finish);
   document.body.append(overlay);
-  loadingTimer = window.setTimeout(finish, reducedMotion() ? 350 : 1100);
+  loadingTimer = window.setTimeout(finish, reducedMotion() ? 350 : next === 'pass' ? 300 : 800);
 }
 
 // ---------- Premium ----------
@@ -206,11 +224,25 @@ function openPremium() {
 
 // ---------- Reveal ----------
 
+let revealing = false;
+
 async function openReveal() {
+  if (revealing) return;
+  revealing = true;
+  try { await runReveal(); } finally { revealing = false; }
+}
+
+async function runReveal() {
   const s = state();
   if (!s.premium || tier() < TIER_COUNT) return;
   const gift = await unseal(s.premium);
-  if (!gift) { toast('info', 'Could not open the reward', 'Reload the page and try your code again.'); return; }
+  if (!gift) {
+    // The saved code no longer opens the seal (for example it was re-sealed). Let the player type it again.
+    update((draft) => { draft.premium = null; });
+    toast('info', 'Your saved code stopped working', 'Type the code from the card again.');
+    openPremium();
+    return;
+  }
   if (!s.claimed) await thinking();
   update((draft) => { draft.claimed = true; });
   sfx('tier');
@@ -276,7 +308,7 @@ function showPatchNotes() {
     h('p', { class: 'eyebrow' }, `${STUDIO} presents`),
     h('h2', {}, `${PASS_TITLE} · Patch 1.0.0`),
     h('ul', { class: 'patch' }, ...PATCH_NOTES.map((line) => h('li', {}, line))),
-    h('button', { class: 'btn primary', onClick: close }, 'Okay, I “read” it'),
+    h('div', { class: 'sticky-foot' }, h('button', { class: 'btn primary', onClick: close }, 'Okay, I “read” it')),
   ], {
     className: 'modal-patch',
     dismissible: false,
@@ -318,7 +350,8 @@ async function readCodeFromLink() {
   if (!match) return;
   history.replaceState(null, '', location.pathname + location.search);
   if (state().premium) return;
-  const code = decodeURIComponent(match[1]);
+  let code = match[1];
+  try { code = decodeURIComponent(code); } catch { /* a stray % in the link: try the raw text */ }
   if (!(await applyCode(code))) toast('info', 'That QR code did not unlock Premium', 'Press “Get Premium” and type the code from the card.');
 }
 

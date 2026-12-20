@@ -53,7 +53,7 @@ export function bindPromptTriggers(studio: HTMLElement) {
     if (clicks >= 3) { clicks = 0; promptHistory(); }
   };
   studio.addEventListener('click', hit);
-  studio.addEventListener('keydown', (event) => { if (event.key === 'Enter') hit(); });
+  studio.addEventListener('keydown', (event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); hit(); } });
   window.addEventListener('keydown', (event) => {
     const typing = (event.target as HTMLElement).closest?.('input, textarea');
     if (event.key === '?' && !typing && !document.querySelector('dialog[open]')) promptHistory();

@@ -5,7 +5,7 @@ import {
 import { achieve, complete, state, subscribe, update } from './store';
 import { sfx } from './audio';
 import { icon } from './pass-art';
-import { h } from './ui';
+import { focusKey, h, withFocus } from './ui';
 
 const SNARK = [
   'Recipe not found. Have you tried a different recipe?',
@@ -117,6 +117,7 @@ export function mountBench(root: HTMLElement, onBack: () => void) {
     if (match.id === 'pickaxe') complete('craftpickaxe');
     if (match.id === 'card') complete('craftcard');
     renderAll();
+    focusKey(root, 'slot-0-0'); // the result button just vanished: land on the grid
   }
 
   function renderGrid() {
@@ -124,13 +125,14 @@ export function mountBench(root: HTMLElement, onBack: () => void) {
       const mark = marks?.[r]?.[c];
       return h('button', {
         class: `slot${cell ? ' filled' : ''}${mark ? ` mark-${mark}` : ''}`,
+        'data-key': `slot-${r}-${c}`,
         'aria-label': `Row ${r + 1}, column ${c + 1}: ${cell ? ITEMS[cell].name : 'empty'}${mark ? ` (${mark === 'ok' ? 'correct' : mark === 'close' ? 'right item, wrong slot' : 'wrong'})` : ''}`,
         onClick: () => place(r, c),
       }, cell ? icon(cell, 44) : null);
     })));
     const match = matchRecipe(grid);
     resultEl.replaceChildren(match
-      ? h('button', { class: 'slot filled result ready', 'aria-label': `Take ${match.count}x ${ITEMS[match.out].name}`, onClick: take }, icon(match.out, 44), match.count > 1 ? h('small', {}, `x${match.count}`) : null)
+      ? h('button', { class: 'slot filled result ready', 'data-key': 'result', 'aria-label': `Take ${match.count}x ${ITEMS[match.out].name}`, onClick: take }, icon(match.out, 44), match.count > 1 ? h('small', {}, `x${match.count}`) : null)
       : h('div', { class: 'slot result', 'aria-label': 'Result slot, empty' }, '→'));
   }
 
@@ -141,6 +143,7 @@ export function mountBench(root: HTMLElement, onBack: () => void) {
     inventoryEl.replaceChildren(...(ids.length ? ids.map((id) => h('li', {},
       h('button', {
         class: `item${selected === id ? ' selected' : ''}`,
+        'data-key': `item-${id}`,
         'aria-pressed': String(selected === id),
         'data-tip': ITEMS[id].blurb,
         onClick: () => { selected = id; sfx('click'); renderAll(); },
@@ -172,21 +175,22 @@ export function mountBench(root: HTMLElement, onBack: () => void) {
   }
 
   function renderAll() {
-    status.textContent = message;
-    renderGrid();
-    renderInventory();
-    renderBook();
+    withFocus(root, () => {
+      status.textContent = message;
+      renderGrid();
+      renderInventory();
+      renderBook();
+    });
   }
 
   root.replaceChildren(
     h('section', { class: 'panel bench-main' },
       h('div', { class: 'craft-row' }, gridEl, resultEl),
       status,
-      h('div', { class: 'fish-actions' }, wikiBtn, clearBtn, h('button', { class: 'btn', onClick: onBack }, '‹ Back to the Pass'))),
-    h('section', { class: 'panel bench-side' },
-      h('h2', {}, 'Inventory'), inventoryEl,
-      h('h2', {}, 'Recipe book'), bookEl));
+      h('div', { class: 'fish-actions' }, wikiBtn, clearBtn, h('button', { class: 'btn back-dup', onClick: onBack }, '‹ Back to the Pass'))),
+    h('section', { class: 'panel bench-inv' }, h('h2', {}, 'Inventory'), inventoryEl),
+    h('section', { class: 'panel bench-book' }, h('h2', {}, 'Recipe book'), bookEl));
   renderAll();
-  const stop = subscribe(() => { renderInventory(); renderBook(); });
+  const stop = subscribe(() => withFocus(root, () => { renderInventory(); renderBook(); }));
   return stop;
 }

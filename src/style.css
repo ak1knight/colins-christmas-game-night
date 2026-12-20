@@ -96,11 +96,16 @@ h1:focus, h2:focus { outline: none; }
 .narrator-text::before { content: attr(data-full); grid-area: 1 / 1; visibility: hidden; }
 .narrator-typed { grid-area: 1 / 1; }
 .narrator-typed.typing::after { content: '▍'; margin-left: 2px; animation: blink 0.8s steps(2) infinite; }
-@media (max-width: 760px) { .narrator-text { min-height: 5.6em; } }
 @keyframes blink { 50% { opacity: 0; } }
 .regen { padding: 0 8px; border: 0; background: none; color: var(--muted); font: 800 18px var(--pixel); }
 .regen:hover { color: var(--text); }
 .tokens { align-self: center; color: var(--muted); font: 12px var(--pixel); }
+.meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.xp-hint { margin-top: 6px; color: var(--muted); font-size: 13px; }
+.next-quest { margin: -12px 0 22px; color: var(--gold); font: 700 13px var(--pixel); }
+.balance-bar { display: none; }
+.bench-main { grid-column: 1; grid-row: 1 / span 2; }
+.bench-inv, .bench-book { grid-column: 2; }
 .emdash { color: var(--text); text-decoration: underline dotted; }
 .studio[role='button'] { cursor: var(--cursor, pointer); }
 .bsod-steps { margin: 0; padding-left: 28px; font-size: 1.2rem; }
@@ -268,7 +273,7 @@ dialog.modal.modal-bsod { width: 100vw; max-width: none; height: 100vh; max-heig
 .slot.result { background: #b69a73; font: 800 28px var(--pixel); color: #5a4630; }
 .slot.result.ready { --ring: var(--gold); animation: glow 0.8s steps(2) infinite; }
 @keyframes glow { 50% { background: #f0d79a; } }
-.inventory { display: grid; gap: 14px; margin: 0 0 24px; padding: 0; list-style: none; }
+.inventory { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
 .item { --ring: var(--line); display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; background: var(--panel-2); text-align: left; }
 .item:active { transform: translateY(4px); --drop: transparent; }
 .item.selected { --ring: var(--gold); background: #3a2f10; }
@@ -331,11 +336,68 @@ dialog.modal h2 { font: 800 1.35rem var(--pixel); }
 .spinner { width: 40px; height: 40px; border: 6px solid var(--line); border-top-color: var(--grass); animation: spin 0.8s steps(8) infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* Touch screens: no hover tooltips, no keyboard hints, thumb-sized targets. */
+@media (hover: none) { [data-tip]:hover::after, [data-tip]:focus-visible::after { display: none; } }
+@media (pointer: coarse) { .kbd-hint { display: none; } }
+@media (pointer: coarse), (max-width: 760px) {
+  .btn, .btn.small, .reward .btn { min-height: 44px; }
+  .top-actions .btn { min-width: 44px; }
+  .btn.skip-tiny { position: relative; min-height: 0; }
+  .btn.skip-tiny::after { content: ''; position: absolute; inset: -18px -14px; } /* looks tiny (it is a joke), taps like a normal button */
+  .regen { min-width: 44px; min-height: 44px; }
+  .linklike { min-height: 44px; padding: 0 8px; }
+  .studio[role='button'] { padding: 14px 0; margin: -14px 0; }
+}
+
+/* Phones */
 @media (max-width: 760px) {
+  #app { width: calc(100% - 24px); padding-top: 12px; }
+  .topbar { display: grid; gap: 12px; }
+  .brand h1 { margin: 2px 0; font-size: 1.35rem; }
+  .top-actions { flex-wrap: nowrap; gap: 12px; padding: 0 4px; }
+  .top-actions .btn:first-child { flex: 1; }
+  .wide { display: none; }
+  .narrator { align-items: center; margin: 14px 0; font-size: 12px; }
+  .narrator::before { display: none; }
+  .narrator-text { min-height: 4.2em; }
+  .hero-art { max-height: 84px; }
+  .view-body > .missions { order: 1; }
+  .view-body > .track-wrap { order: 2; }
+  .mode-head { flex-wrap: wrap; gap: 10px 14px; margin-bottom: 18px; }
+  .next-quest { margin-top: -6px; }
   main[data-view='tycoon'] .view-body, main[data-view='fishing'] .view-body, main[data-view='bench'] .view-body { grid-template-columns: minmax(0, 1fr); }
-  .craft-grid { grid-template-columns: repeat(3, 64px); gap: 8px; padding: 14px; }
-  .slot { width: 64px; height: 64px; }
+  .bench-main, .bench-inv, .bench-book { grid-column: auto; grid-row: auto; }
+  .back-dup { display: none; }
+  .craft-row { flex-wrap: nowrap; gap: 14px; }
+  .craft-grid { grid-template-columns: repeat(3, 56px); gap: 8px; padding: 14px; }
+  .slot { width: 56px; height: 56px; }
+  /* The inventory rides along the bottom of the screen like a hotbar, so you never scroll between it and the grid. */
+  main[data-view='bench'] .view-body { display: flex; flex-direction: column; }
+  .bench-inv { position: sticky; bottom: 8px; z-index: 20; padding: 10px; }
+  .bench-inv h2 { display: none; }
+  .inventory { display: flex; gap: 12px; overflow-x: auto; padding: 4px 4px 10px; }
+  .inventory li { flex: 0 0 150px; }
+  .inventory .empty { flex-basis: auto; }
   .tier { flex-basis: 128px; }
+  .card-stage { margin: 12px 0; min-height: 150px; }
+  .gift-card { width: min(240px, 86%); }
+  .balance-bar {
+    position: fixed; z-index: 90; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: baseline;
+    padding: 10px 16px; border-bottom: 4px solid var(--grass); background: #0b0d14; font: 700 13px var(--pixel);
+    transform: translateY(-110%); transition: transform 0.2s steps(3);
+  }
+  .balance-bar.show { transform: none; }
+  .balance-bar strong { color: var(--grass); font-size: 1.25rem; }
+  .fish-actions .btn { flex: 1 1 140px; }
+  .reel-btn { min-width: 0; }
+  .toasts { top: 8px; bottom: auto; left: 8px; right: 8px; width: auto; gap: 10px; }
+  .toast { padding: 8px 10px; }
+  .cookies { left: 8px; right: 8px; bottom: 8px; width: auto; padding: 10px; font-size: 12px; }
+  .cookies .dialog-actions { flex-wrap: nowrap; gap: 12px; }
+  .cookies .btn { flex: 1; padding-inline: 8px; }
+  body:has(.cookies) #app { padding-bottom: 190px; }
+  .sticky-foot { position: sticky; bottom: -24px; margin-bottom: -24px; padding: 12px 4px 24px; background: var(--panel); }
+  .sticky-foot .btn { width: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
