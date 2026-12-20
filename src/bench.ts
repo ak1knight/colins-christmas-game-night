@@ -2,7 +2,7 @@ import {
   ITEMS, matchRecipe, PAGES, RECIPES, visibleRows, wikiCheck,
   type Cell, type Grid, type ItemId, type Mark, type Recipe,
 } from './game';
-import { achieve, complete, grant, state, subscribe, update } from './store';
+import { achieve, complete, state, subscribe, update } from './store';
 import { sfx } from './audio';
 import { icon } from './pass-art';
 import { h } from './ui';
@@ -32,16 +32,18 @@ export function mountBench(root: HTMLElement, onBack: () => void) {
   const wikiBtn = h('button', { class: 'btn', onClick: wiki, 'data-tip': 'Tells you which slots are right. Judges you silently.' }, '📖 Consult the Wiki');
   const clearBtn = h('button', { class: 'btn', onClick: clear }, 'Clear grid');
 
+  // Items in the grid stay in the saved inventory until the result is taken, so closing the tab mid-craft loses nothing.
+  const placed = (id: ItemId) => grid.flat().filter((cell) => cell === id).length;
+  const available = (id: ItemId) => (state().inventory[id] ?? 0) - placed(id);
+
   function place(r: number, c: number) {
     marks = null;
     const here = grid[r][c];
     if (here) {
       grid[r][c] = null;
-      grant(here, 1);
       sfx('place');
-    } else if (selected && (state().inventory[selected] ?? 0) > 0) {
+    } else if (selected && available(selected) > 0) {
       grid[r][c] = selected;
-      grant(selected, -1);
       sfx('place');
     } else {
       sfx('error');
@@ -51,7 +53,7 @@ export function mountBench(root: HTMLElement, onBack: () => void) {
   }
 
   function clear() {
-    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) if (grid[r][c]) { grant(grid[r][c]!, 1); grid[r][c] = null; }
+    grid = emptyGrid();
     marks = null;
     message = 'Grid cleared.';
     afterChange();
@@ -89,9 +91,20 @@ export function mountBench(root: HTMLElement, onBack: () => void) {
   function take() {
     const match = matchRecipe(grid);
     if (!match) return;
+    const used = grid.flat().filter((cell): cell is ItemId => cell !== null);
+    const have = state().inventory;
+    if (used.some((id) => used.filter((other) => other === id).length > (have[id] ?? 0))) {
+      // The save changed underneath us (for example in another tab).
+      grid = emptyGrid();
+      marks = null;
+      message = 'Your inventory changed in another tab. Grid cleared.';
+      renderAll();
+      return;
+    }
     grid = emptyGrid();
     marks = null;
     update((s) => {
+      for (const id of used) s.inventory[id] = Math.max(0, (s.inventory[id] ?? 0) - 1);
       s.inventory[match.out] = (s.inventory[match.out] ?? 0) + match.count;
       if (!s.crafted.includes(match.id)) s.crafted.push(match.id);
     });
@@ -131,7 +144,7 @@ export function mountBench(root: HTMLElement, onBack: () => void) {
         'aria-pressed': String(selected === id),
         'data-tip': ITEMS[id].blurb,
         onClick: () => { selected = id; sfx('click'); renderAll(); },
-      }, icon(id, 28), h('span', {}, ITEMS[id].name), h('em', {}, `x${inventory[id] ?? 0}`))))
+      }, icon(id, 28), h('span', {}, ITEMS[id].name), h('em', {}, `x${available(id)}`))))
       : [h('li', { class: 'empty' }, 'Your inventory is empty. Earn items in Tycoon and Fishing.')]));
   }
 
@@ -175,8 +188,5 @@ export function mountBench(root: HTMLElement, onBack: () => void) {
       h('h2', {}, 'Recipe book'), bookEl));
   renderAll();
   const stop = subscribe(() => { renderInventory(); renderBook(); });
-  return () => {
-    stop();
-    for (const cell of grid.flat()) if (cell) grant(cell, 1);
-  };
+  return stop;
 }

@@ -4,6 +4,7 @@
   "description": "A Christmas board-game e-card for Colin.",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
+    "check:seal": "node scripts/check-seal.mjs",
     "build": "tsc --noEmit && vite build --base=./",
     "preview": "vite preview --host 0.0.0.0"
   },

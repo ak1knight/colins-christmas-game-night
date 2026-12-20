@@ -18,8 +18,12 @@ let save: Save = (() => {
 
 const listeners = new Set<() => void>();
 let writeTimer: number | undefined;
+let dirty = false;
 
 function persist() {
+  window.clearTimeout(writeTimer);
+  writeTimer = undefined;
+  dirty = false;
   try {
     localStorage.setItem(SAVE_KEY, JSON.stringify(save));
   } catch {
@@ -37,17 +41,31 @@ export function subscribe(fn: () => void) {
 /** Mutate the save. Writes are batched so the clicker can call this every frame. */
 export function update(fn: (draft: Save) => void) {
   fn(save);
-  window.clearTimeout(writeTimer);
-  writeTimer = window.setTimeout(persist, 250);
+  dirty = true;
+  // Throttle, not debounce: a clicker updating every 100 ms must still reach disk.
+  if (writeTimer === undefined) writeTimer = window.setTimeout(persist, 250);
   listeners.forEach((listener) => listener());
 }
 
+/** Writes only if something changed, so an idle stale tab can never overwrite a newer save. */
 export function flush() {
-  window.clearTimeout(writeTimer);
-  persist();
+  if (dirty) persist();
 }
 
 window.addEventListener('pagehide', flush);
+// Phones often kill a backgrounded tab without firing pagehide.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') flush();
+});
+// Another tab wrote (for example the QR link unlocking Premium): adopt it instead of clobbering it later.
+window.addEventListener('storage', (event) => {
+  if (event.key !== SAVE_KEY || event.storageArea !== localStorage) return;
+  window.clearTimeout(writeTimer);
+  writeTimer = undefined;
+  dirty = false;
+  save = restoreSave(event.newValue);
+  listeners.forEach((listener) => listener());
+});
 
 export const xp = () => Math.min(MAX_XP, questXp(save.quests));
 export const tier = () => tierOf(xp());

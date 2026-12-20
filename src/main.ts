@@ -6,7 +6,7 @@ import { mountBench } from './bench';
 import { achieve, complete, flush, resetEverything, state, subscribe, tier, update } from './store';
 import { setMuted, sfx } from './audio';
 import { canUnseal, normalizeCode, unseal } from './seal';
-import { COOKIE, CREDITS, DLC_TEASE, END_CARD, LOADING_TIPS, NARRATOR, PASS_TITLE, PATCH_NOTES, REVEAL_NOTE, SINCERE_NOTE, STUDIO } from './copy';
+import { COOKIE, CREDITS, DLC_TEASE, END_CARD, LOADING_TIPS, NARRATOR, PASS_TITLE, PATCH_NOTES, REDEEM_NOTE, REVEAL_NOTE, SINCERE_NOTE, STUDIO } from './copy';
 import { bindPromptTriggers, consoleBanner, mountTokens, thinking, typeInto } from './ai';
 import { TIER_COUNT, type Mode } from './game';
 import { toast } from './toast';
@@ -24,7 +24,8 @@ document.documentElement.style.setProperty('--cursor', cursorCss());
 const countdown = h('span', { class: 'countdown' });
 const muteBtn = h('button', { class: 'btn small', onClick: toggleMute });
 const premiumBtn = h('button', { class: 'btn small gold', onClick: () => openPremium() });
-const narratorText = h('span', { class: 'narrator-text', 'aria-hidden': 'true' });
+const narratorTyped = h('span', { class: 'narrator-typed' });
+const narratorText = h('span', { class: 'narrator-text', 'aria-hidden': 'true' }, narratorTyped);
 const regen = h('button', { class: 'regen', 'aria-label': 'Regenerate response', 'data-tip': 'Regenerate response', onClick: () => { achieve('regen'); sfx('click'); nextNarration(); } }, '↻');
 const narrator = h('p', { class: 'narrator' }, narratorText, regen);
 const studioName = h('span', { class: 'studio' }, STUDIO);
@@ -86,7 +87,7 @@ window.setInterval(updateCountdown, 60000);
 
 let narratorIndex = 0;
 function nextNarration() {
-  typeInto(narratorText, NARRATOR[narratorIndex++ % NARRATOR.length]);
+  typeInto(narratorTyped, NARRATOR[narratorIndex++ % NARRATOR.length]);
 }
 nextNarration();
 window.setInterval(nextNarration, 14000);
@@ -223,6 +224,7 @@ async function openReveal() {
     h('p', {}, REVEAL_NOTE),
     h('output', { class: 'gift-code', 'aria-label': 'Gift card code' }, gift),
     h('div', { class: 'dialog-actions' }, copy),
+    h('p', {}, REDEEM_NOTE),
     h('p', { class: 'fine-print' }, 'Your code stays here. Come back to this page anytime and press “View your code”.'),
     h('div', { class: 'dialog-actions' },
       h('button', { class: 'btn primary', onClick: () => { close(); credits(); } }, 'Roll credits'),
@@ -242,11 +244,24 @@ function credits() {
     loot.textContent = 'Just kidding. 😇 Nothing costs $0.99 here.';
     sfx('craft');
   } }, 'Open another loot box ($0.99)');
-  const secret = h('button', { class: 'linklike secret', 'aria-label': 'A message from the developer', onClick: () => { secret.replaceWith(note()); } }, '·');
-  openDialog((close) => [
-    h('div', { class: 'credits' }, rolling),
-    h('div', { class: 'dialog-actions credits-actions' }, loot, secret, h('button', { class: 'btn', onClick: close }, 'Skip credits')),
-  ], { className: 'modal-credits' });
+  const stage = h('div', { class: 'credits' }, rolling);
+  let ended = false;
+  const skip = h('button', { class: 'btn' }, reducedMotion() ? 'Close' : 'Skip to the end');
+  // However the credits end (they finish, or get skipped), the last thing on screen is the note from Alex.
+  const showNote = () => {
+    if (ended) return;
+    ended = true;
+    loot.remove();
+    stage.classList.add('ended');
+    stage.replaceChildren(h('div', { class: 'credits-note' }, note()));
+    skip.textContent = 'Close';
+  };
+  rolling.addEventListener('animationend', showNote);
+  if (reducedMotion()) rolling.append(note());
+  openDialog((close) => {
+    skip.addEventListener('click', () => { if (ended || reducedMotion()) close(); else showNote(); });
+    return [stage, h('div', { class: 'dialog-actions credits-actions' }, loot, skip)];
+  }, { className: 'modal-credits' });
 }
 
 function note() {
