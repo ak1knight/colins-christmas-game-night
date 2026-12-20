@@ -36,7 +36,7 @@ export function mountFishing(root: HTMLElement) {
   const fishEl = h('div', { class: 'fish-icon', 'aria-hidden': 'true' }, sprite('cod', 32));
   const bar = h('div', { class: 'reel-bar', 'aria-hidden': 'true' }, hookEl, fishEl);
   const meter = h('div', { class: 'reel-meter', 'aria-hidden': 'true' }, h('div', { class: 'reel-fill' }));
-  const reelBtn = h('button', { class: 'btn primary reel-btn', hidden: true }, 'Hold to reel (Space)');
+  const reelBtn = h('button', { class: 'btn primary reel-btn', hidden: true }, 'Hold to reel', h('span', { class: 'kbd-hint' }, ' (Space)'));
   const castBtn = h('button', { class: 'btn primary', onClick: cast }, 'Cast line');
   const assistBtn = h('button', { class: 'btn', 'aria-pressed': 'false', onClick: () => setAssist(!assist) }, 'Assist mode: off');
   const died = h('div', { class: 'died', hidden: true, 'aria-hidden': 'true' }, h('strong', {}, 'SKILL ISSUE'), h('span', {}, 'The fish got away.'));
@@ -80,12 +80,12 @@ export function mountFishing(root: HTMLElement) {
     setPhase('bite');
     message.textContent = '❗ Something bit! Hold to reel it in!';
     sfx('bite');
-    reelBtn.focus();
+    reelBtn.focus({ preventScroll: true });
     timer = window.setTimeout(() => {
       message.textContent = 'Too slow. It left. It was probably a boot.';
       sfx('error');
       setPhase('idle');
-      castBtn.focus();
+      castBtn.focus({ preventScroll: true });
     }, 2200);
   }
 
@@ -158,7 +158,7 @@ export function mountFishing(root: HTMLElement) {
     if (target === 'book') complete('book');
     if (target === 'page') complete('page');
     if (target === 'boot') achieve('boot');
-    castBtn.focus();
+    castBtn.focus({ preventScroll: true });
   }
 
   function lose() {
@@ -173,7 +173,7 @@ export function mountFishing(root: HTMLElement) {
       setAssist(true);
       message.textContent += ' Assist mode enabled. The fish took pity on you.';
     }
-    castBtn.focus();
+    castBtn.focus({ preventScroll: true });
   }
 
   const down = () => { holding = true; if (phase === 'bite') startReel(); };
